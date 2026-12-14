@@ -53,7 +53,7 @@ The coordinator spawns a fresh `coder` subagent with the user request and the ex
 5. Report concisely to the user:
    - Merged commit SHA / PR link + net LOC
    - 1–2 sentence summary (noting if split into refactor + feature commits)
-   - `## Design Decisions for Human Review` — **only** when genuinely non-obvious tradeoffs exist (omit if straightforward). Write in plain English (no run-on sentences or raw shell/diff noise); mention breaking, data-format, or public-API impact in **Why** only when applicable:
+   - `## Design Decisions for Human Review` — **only** when genuinely non-obvious tradeoffs exist (omit if straightforward). Mention breaking, data-format, or public-API impact in **Why** only when applicable:
 
 ```markdown
 ## Design Decisions for Human Review
