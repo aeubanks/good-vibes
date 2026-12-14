@@ -40,25 +40,28 @@ The coordinator spawns a fresh `coder` subagent with the user request and the ex
 
 ## Step 3: Pre-PR Diff Audit Loop (Coordinator ↔ `design-reviewer` ↔ `coder`)
 
-1. The coordinator spawns `design-reviewer` in **Mode 2: Pre-PR Diff Audit** targeting the exact `Commit SHA` / branch diff from `coder`.
-2. **`REVISE`**: Coordinator sends `REQUIRED_EDITS` back to the **same** `coder` subagent. `coder` applies the cuts/simplifications, amends its single branch commit, re-runs Step 2.3 deterministic checks, and returns the new `Commit SHA`. Coordinator re-runs Diff Audit.
+1. The coordinator reuses the active Step 1 `design-reviewer` subagent in **Mode 2: Pre-PR Diff Audit** targeting the exact `Commit SHA` / branch diff from `coder` (spawn a new one only if none is active, e.g., Commit 2 of a `REFACTOR_FIRST` split).
+2. **`REVISE`**: Coordinator sends `REQUIRED_EDITS` back to the **same** `coder` subagent. `coder` applies the cuts/simplifications, amends its single branch commit, re-runs Step 2.3 deterministic checks, and returns the new `Commit SHA`. Coordinator sends the updated SHA back to the **same** `design-reviewer` for re-audit.
 3. **`PASS` (with `AUDITED_SHA` matching the branch's `HEAD`)**: Proceed to Step 4.
 
 ## Step 4: Land to `main` via `land-branch.sh` & Surface Tricky Decisions (Coordinator)
 
-1. Keep `coder` alive across `REVISE` rounds and any rebase onto updated `main` (e.g., after an earlier parallel branch lands: have `coder` rebase onto `main`, re-run deterministic checks, and re-audit the new SHA first).
+1. Keep both `coder` and `design-reviewer` alive across `REVISE` rounds and any rebase onto updated `main` (e.g., after an earlier parallel branch lands: have `coder` rebase onto `main`, re-run deterministic checks, and send the new SHA to the same `design-reviewer` for re-audit) until after `land-branch.sh` succeeds.
 2. Once `design-reviewer` returns `PASS` on a commit fast-forwardable onto current `main`, terminate a `Workspace="share"` `coder` (`manage_subagents(kill)`) **before** calling `land-branch.sh` so its linked worktree releases the branch checkout while preserving commits in shared `.git`.
 3. Never merge with raw `git merge`. Land the branch via `./scripts/land-branch.sh <branch> --sha <AUDITED_SHA>`, which runs all pre-landing safety/history checks, fast-forwards `main`, and deletes `<branch>`.
-4. Terminate any remaining finished `coder` and `design-reviewer` subagents once the commit is landed (`manage_subagents(kill)` in Antigravity) so idle subagents don't pile up.
+4. Terminate any remaining finished `coder` and `design-reviewer` subagents once `land-branch.sh` succeeds (`manage_subagents(kill)` in Antigravity) so idle subagents don't pile up.
 5. Report concisely to the user:
    - Merged commit SHA / PR link + net LOC
    - 1–2 sentence summary (noting if split into refactor + feature commits)
-   - `## Design Decisions for Human Review` — **only** when genuinely non-obvious tradeoffs exist (omit if straightforward):
+   - `## Design Decisions for Human Review` — **only** when genuinely non-obvious tradeoffs exist (omit if straightforward). Write in plain English (no run-on sentences or raw shell/diff noise); mention breaking, data-format, or public-API impact in **Why** only when applicable:
 
 ```markdown
 ## Design Decisions for Human Review
 
-- **<Topic>** (`path/to/file`): Chose **<A>** over **<B>** because <1-sentence invariant/simplicity reason>. *(Reversibility: easy / format-breaking / public API)*
+- **<Topic>** (`path/to/file`)
+  - **Chose**: <What was chosen in plain English.>
+  - **Instead of**: <The main alternative considered.>
+  - **Why**: <Concise invariant/simplicity reason; mention breaking/format/API impact only if applicable.>
 ```
 
 ---

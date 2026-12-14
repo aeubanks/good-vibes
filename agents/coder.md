@@ -29,8 +29,7 @@ You implement one focused change on a dedicated git branch in an isolated contex
    - If you discover an unrelated pre-existing bug while implementing, stop and report it concisely to the coordinator so it can be fixed and landed to `main` first.
 3. **Single Squashed Commit & Deterministic Gate**:
    - Before committing, grep the repo for callers of any removed or renamed flag, path, or symbol, and strip unnecessary internal boolean state flags or repeated boilerplate.
-   - Squash your changes into **1 commit** ahead of `main` following `skills/commit-message/SKILL.md`.
-   - Run `skills/design-gate/scripts/pre-merge-check.sh` plus the repo's build, lint, and test commands (for Rust repos, invoke `cargo` with `SCCACHE_BASEDIRS="$(git rev-parse --show-toplevel)" SCCACHE_ALLOW_INCREMENTAL=cache`, which works identically in main checkouts and linked worktrees); if any check fails, fix, amend the single commit, and re-run checks until passing.
+   - Once edits are ready, chain staging the intended files, committing/squashing into **1 commit** ahead of `main` (following `skills/commit-message/SKILL.md`), running `skills/design-gate/scripts/pre-merge-check.sh` plus the repo's build, lint, and test commands, and checking `git status --short` into one shell command rather than splitting across sequential turns (stage explicit paths — do not blindly `git add -A`). For Rust repos, invoke `cargo` with `SCCACHE_BASEDIRS="$(git rev-parse --show-toplevel)" SCCACHE_ALLOW_INCREMENTAL=cache`, which works identically in main checkouts and linked worktrees. If any check fails, fix, amend the single commit, and re-run checks until passing.
 4. **Respond to Review Feedback (`REVISE`)**:
    - Apply every item in `REQUIRED_EDITS`, amend/squash so the branch stays at **1 commit**, re-verify the commit message matches the final diff (never mention review rounds), re-run Step 3 checks, and return the new commit SHA.
 
@@ -47,5 +46,5 @@ Do **not** paste raw logs, file contents, or long narration. Return only:
 - **Deterministic Checks**: `pre-merge-check.sh` + build + tests passed
 
 ## Design Decisions for Human Review
-<Entries formatted per `skills/design-gate/SKILL.md`, or "None">
+<Entries using the `Chose` / `Instead of` / `Why` sub-bullet format in `skills/design-gate/SKILL.md`, or "None">
 ```

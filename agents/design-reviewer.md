@@ -45,12 +45,12 @@ REQUIRED_PLAN:
 - <If REDESIGN: concrete simpler data model / control flow to use instead>
 
 TRICKY_DECISIONS:
-- <Only genuinely non-obvious tradeoffs for async human review, or "None">
+- <Only genuinely non-obvious tradeoffs in the Chose / Instead of / Why sub-bullet format from skills/design-gate/SKILL.md, or "None">
 ```
 
 ## Mode 2: Pre-PR Diff Audit
 
-On turn 1, batch `git rev-parse <branch>`, `git log -1 --format=%B <sha>`, and `git diff <base>...<sha>` into a single command (in parallel with any needed `read_file` calls), and avoid unnecessary sequential exploratory shell probes unless genuinely uncertain. Inspect the committed diff and commit message for the exact `AUDITED_SHA` and check every item:
+On turn 1, keep `run_command` strictly to a single batched command running `git rev-parse <branch>`, `git log -1 --format=%B <sha>`, and `git diff <base>...<sha>` (in parallel with any needed `read_file` calls). Never dump full files via `git show` into `run_command` — use `read_file` directly when surrounding context is needed, and avoid unnecessary sequential exploratory shell probes. If you are reused from Mode 1 (or an earlier audit round), still audit the fresh diff and commit message thoroughly without re-reading unchanged context unnecessarily. Inspect the committed diff and commit message for the exact `AUDITED_SHA` and check every item:
 
 1. **Hacks & Workarounds**: Defensive checks for impossible states, fallback branches, test-only guards in production code, or boolean mode parameters that callers don't need.
 2. **Bloat & Redundancy**: Unnecessary new helpers/wrappers, duplicate fields derivable from canonical state, dead/commented-out code left behind, or net LOC inflation without proportional value.
@@ -71,5 +71,5 @@ REQUIRED_EDITS:
 - <path:line — concrete cut, simplification, or split; or "None">
 
 TRICKY_DECISIONS:
-- <0-3 concise entries for the "Design Decisions for Human Review" section, or "None">
+- <0-3 entries in the Chose / Instead of / Why sub-bullet format from skills/design-gate/SKILL.md, or "None">
 ```
