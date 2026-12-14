@@ -28,7 +28,7 @@ If `VERDICT` is `REFACTOR_FIRST`, execute Steps 2–4 **first** for the behavior
 
 ## Step 2: Isolated Implementation (Coordinator → `coder`)
 
-The coordinator spawns a fresh `coder` subagent (using an isolated worktree if running multiple independent changes in parallel) with:
+The coordinator spawns a fresh `coder` subagent sequentially in the default shared workspace so language build caches (like Cargo's `target/`) stay warm, with:
 - The user request
 - The exact `design-reviewer` verdict and `REQUIRED_PLAN`
 
@@ -46,8 +46,9 @@ The coordinator spawns a fresh `coder` subagent (using an isolated worktree if r
 
 ## Step 4: Land to `main` via `land-branch.sh` & Surface Tricky Decisions (Coordinator)
 
-1. Never merge with raw `git merge`. Land the branch via `./scripts/land-branch.sh <branch> --sha <AUDITED_SHA>`, which runs all pre-landing safety/history checks, fast-forwards `main`, and deletes `<branch>`. (If `main` moved due to parallel work, have `coder` rebase onto `main`, re-run deterministic checks, and re-audit the new SHA first.)
-2. Report concisely to the user:
+1. Never merge with raw `git merge`. Land the branch via `./scripts/land-branch.sh <branch> --sha <AUDITED_SHA>`, which runs all pre-landing safety/history checks, fast-forwards `main`, and deletes `<branch>`. (If `main` moved before landing, have `coder` rebase onto `main`, re-run deterministic checks, and re-audit the new SHA first.)
+2. Terminate finished `coder` and `design-reviewer` subagents once the commit is landed (`manage_subagents(kill)` in Antigravity) so idle subagents don't pile up.
+3. Report concisely to the user:
    - Merged commit SHA / PR link + net LOC
    - 1–2 sentence summary (noting if split into refactor + feature commits)
    - `## Design Decisions for Human Review` — **only** when genuinely non-obvious tradeoffs exist (omit if straightforward):

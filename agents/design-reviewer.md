@@ -50,7 +50,7 @@ TRICKY_DECISIONS:
 
 ## Mode 2: Pre-PR Diff Audit
 
-Inspect the committed diff (`git diff <base>...<sha>`) and commit message (`git log -1 --format=%B <sha>`) for the exact `AUDITED_SHA` and check every item:
+On turn 1, batch `git rev-parse <branch>`, `git log -1 --format=%B <sha>`, and `git diff <base>...<sha>` into a single command (in parallel with any needed `read_file` calls), and avoid unnecessary sequential exploratory shell probes unless genuinely uncertain. Inspect the committed diff and commit message for the exact `AUDITED_SHA` and check every item:
 
 1. **Hacks & Workarounds**: Defensive checks for impossible states, fallback branches, test-only guards in production code, or boolean mode parameters that callers don't need.
 2. **Bloat & Redundancy**: Unnecessary new helpers/wrappers, duplicate fields derivable from canonical state, dead/commented-out code left behind, or net LOC inflation without proportional value.

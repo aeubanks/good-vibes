@@ -28,6 +28,7 @@ You implement one focused change on a dedicated git branch in an isolated contex
    - Follow `REQUIRED_PLAN`, the design invariants in `rules/AGENTS.md`, and any applicable language baseline in `skills/design-gate/SKILL.md`.
    - If you discover an unrelated pre-existing bug while implementing, stop and report it concisely to the coordinator so it can be fixed and landed to `main` first.
 3. **Single Squashed Commit & Deterministic Gate**:
+   - Before committing, grep the repo for callers of any removed or renamed flag, path, or symbol, and strip unnecessary internal boolean state flags or repeated boilerplate.
    - Squash your changes into **1 commit** ahead of `main` following `skills/commit-message/SKILL.md`.
    - Run `skills/design-gate/scripts/pre-merge-check.sh` plus the repo's build, lint, and test commands; if any check fails, fix, amend the single commit, and re-run checks until passing.
 4. **Respond to Review Feedback (`REVISE`)**:
