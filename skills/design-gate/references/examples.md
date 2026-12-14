@@ -1,0 +1,79 @@
+# Design Taste Calibration Examples
+
+Concrete before/after examples distilled from real code reviews. Use these to pattern-match against subtle hacks, bloat, and over-engineering during Pre-Code Gate and Pre-PR Diff Audit.
+
+---
+
+## 1. Eliminate Dummy/Sentinel Objects — Represent Absence Explicitly
+
+- **Anti-pattern**: Keeping static `DummySegments` or fake default objects inside containers so getters always return a non-null reference, while still needing `if (empty)` special cases everywhere else.
+- **Better design**: Allow containers to be genuinely empty and let callers check for null/empty directly (`return nullptr` / `std::optional`).
+- **Principle**: Fake sentinel objects add hidden state and duplicate logic. Explicit absence is simpler than pretending something exists.
+
+## 2. Correct on Construction — No Post-Hoc Repair Passes
+
+- **Anti-pattern**: Loading half-valid or malformed objects and relying on a sprawling `TidyUpData()` pass later to patch missing fields, insert defaults, or fix invariants.
+- **Better design**: Establish invariants on construction (or reject/filter invalid records at the boundary when loading).
+- **Principle**: Downstream code should never wonder whether an object has been "tidied up" yet. Make invalid states unrepresentable after ingestion.
+
+## 3. Reshape Data Flow Instead of Adding Concurrency Machinery
+
+- **Anti-pattern**: Adding a `ScopedInFlightCache` (mutex + condition variable + in-flight map) so concurrent worker threads don't decode the same shared image twice during startup.
+- **Better design**: Split into two phases — collect and deduplicate asset paths across all songs first, then decode unique assets in parallel with zero locking/coordination.
+- **Principle**: When you reach for a mutex, condvar, or synchronization cache, first ask whether reordering the pipeline eliminates sharing altogether.
+
+## 4. Fix Normalization at the Canonical Boundary
+
+- **Anti-pattern**: Leaving `CollapsePath()` with `remove_leading_dot = false`, then adding defensive `NormalizePath()` calls inside multiple downstream cache functions (and still hitting a `./` dedup mismatch bug).
+- **Better design**: Make `CollapsePath()` always strip leading `./` once at the source, and delete the redundant downstream `NormalizePath()` calls.
+- **Principle**: Normalize once at the boundary; never sprinkle defensive normalization across callers.
+
+## 5. Precompute Upfront — Avoid Fallback / Dual Code Paths
+
+- **Anti-pattern**: Keeping a fast path alongside a fallback path to preserve legacy behavior or handle uncomputed sort keys lazily.
+- **Better design**: Compute all sort keys upfront in one pass and delete the fallback path completely.
+- **Principle**: Two code paths mean double the edge cases and review surface. Prefer one unconditional path.
+
+## 6. Kill Unnecessary Boolean Mode Parameters
+
+- **Anti-pattern**: `ReCalculateStepStatsAndLastSecond(bool wipe_note_data)` where almost every caller passes `false` and the one caller that wants wiping can call `ReleaseDiskBackedNoteData()` explicitly.
+- **Better design**: Remove the boolean parameter; let the caller perform the extra action when needed.
+- **Principle**: Boolean parameters usually signal a function doing two jobs. Audit all callers — if one side is trivial or rare, delete the parameter.
+
+## 7. Drop Redundant Derived Fields Unless Profiled
+
+- **Anti-pattern**: Storing `active_cols`, `active_feet`, `active_count`, and `feet_packed` on a hot struct alongside `foot_col` and bitmasks when they are informationally redundant.
+- **Better design**: Keep only canonical fields plus derived fields that benchmarks explicitly prove matter; compute the rest on demand in a few lines.
+- **Principle**: Every redundant field creates a sync invariant you can violate. Make derived fields earn their keep with measurements.
+
+## 8. Never Hack Production Code for Tests — Keep Tests High-Signal
+
+- **Anti-pattern**:
+  - Adding `USE_CREDIT.IsLoaded() && USE_CREDIT` in production code purely so an isolated unit test doesn't crash without a loaded theme.
+  - Adding brittle `static_assert` size/layout checks or "diff tests" that merely restate implementation details alongside redundant overlapping test cases.
+- **Better design**:
+  - Revert the production workaround; only write tests that work cleanly against real boundaries (or fix the test harness).
+  - Replace low-signal diff/layout tests with a brief comment at the constant and one crisp behavioral test (e.g., asserting a known chart `LDRDL` produces 1 crossover).
+- **Principle**: Tests exist to lock down real behavioral invariants, never to bloat production code or mirror the diff line-for-line.
+
+## 9. Keep PRs Laser-Focused and Reviewable
+
+- **Anti-pattern**: Mixing unrelated pre-existing bugfixes into a feature/refactor PR, or leaving commented-out dead code in place while changing surrounding code.
+- **Better design**:
+  - Split prep refactors into their own behavior-preserving PR first, then stack the feature PR on top.
+  - Leave unrelated pre-existing issues out unless fixing them makes the diff strictly simpler.
+  - When removing dead fields/features, delete already-commented-out dead code in the same commit so reviewers can see it was already unused.
+- **Principle**: Optimize diffs for a human reviewer's mental bandwidth — minimal net new code, one clear thesis per PR.
+
+## 10. Clean Codebase Hygiene & Reuse
+
+- **Anti-pattern**:
+  - Naming source files after the implementation plan (`Wave2APowers.cs`).
+  - Writing comments referencing prior implementations (`// preserve legacy row-0 distance costs`).
+  - Inventing opaque local jargon (`"stride-8"`) in comments/names.
+  - Reimplementing UI/rendering logic (e.g., custom HP bar drawing) instead of reusing the engine's existing widget.
+- **Better design**:
+  - Name files strictly by domain concept.
+  - Comments explain *why the current code works this way*, never what used to exist.
+  - Use plain, domain-native terminology and reuse existing project primitives.
+- **Principle**: Source code should read as if the final clean design was written that way from day one.
