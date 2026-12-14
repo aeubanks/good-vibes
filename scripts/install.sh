@@ -1,138 +1,129 @@
 #!/usr/bin/env bash
-# Deterministic cross-harness installer for design-discipline.
+# Installer for design-discipline (Antigravity global plugin and per-repo setup).
 # Keeps this directory as the single canonical source of truth.
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 PLUGIN_NAME="design-discipline"
+PRE_MERGE_SCRIPT="$ROOT_DIR/skills/design-gate/scripts/pre-merge-check.sh"
 
 usage() {
   cat <<'EOF'
 Usage: install.sh <target> [options]
 
 Targets:
-  antigravity                  Install/sync global Antigravity plugin (~/.gemini/config/plugins/design-discipline)
-  claude                       Wire into Claude Code (~/.claude/agents, ~/.claude/skills, ~/.claude/CLAUDE.md)
-  codex                        Wire into Codex (~/.codex/skills, ~/.codex/AGENTS.md)
-  gemini-cli                   Wire into Gemini CLI (~/.gemini/skills, ~/.gemini/GEMINI.md)
-  repo <path> [--arch] [--hook]
-                               Wire into a git repo (.agents/skills/design-gate, optional ARCHITECTURE.md,
-                               optional git pre-push hook calling pre-merge-check.sh)
+  antigravity [--force]
+      Link global Antigravity plugin (~/.gemini/config/plugins/design-discipline)
+  repo <path> [--arch] [--hook] [--force]
+      Link skills into <path>/.agents/skills/, optionally scaffold ARCHITECTURE.md
+      (--arch) and install a git pre-push hook calling pre-merge-check.sh (--hook)
+
+Options:
+  --force   Replace existing non-symlink target paths or an existing pre-push hook
 EOF
 }
 
-upsert_block() {
-  local target_file="$1"
-  local block_content="$2"
-  local marker_start="<!-- design-discipline:start -->"
-  local marker_end="<!-- design-discipline:end -->"
+die() { echo "ERROR: $*" >&2; exit 1; }
+usage_err() { echo "ERROR: $*" >&2; usage >&2; exit 2; }
 
-  mkdir -p "$(dirname "$target_file")"
-  touch "$target_file"
-
-  python3 - "$target_file" "$marker_start" "$marker_end" "$block_content" <<'PY'
-import sys
-path, start, end, body = sys.argv[1:5]
-with open(path, "r", encoding="utf-8") as f:
-    text = f.read()
-block = f"{start}\n{body.strip()}\n{end}\n"
-if start in text and end in text:
-    pre = text.split(start, 1)[0]
-    post = text.split(end, 1)[1].lstrip("\n")
-    new_text = pre + block + post
-else:
-    sep = "\n" if text and not text.endswith("\n") else ""
-    new_text = text + sep + ("\n" if text else "") + block
-with open(path, "w", encoding="utf-8") as f:
-    f.write(new_text)
-PY
+check_symlink_dest() {
+  local src="$1"
+  local dest="$2"
+  local force="$3"
+  if [[ ! -L "$dest" && -e "$dest" ]]; then
+    if [[ -d "$dest" && "$(cd "$dest" && pwd -P)" == "$src" ]]; then
+      die "Target is already the canonical source directory: $dest"
+    fi
+    if [[ "$force" -ne 1 ]]; then
+      die "Refusing to overwrite existing non-symlink path: $dest (re-run with --force to replace)"
+    fi
+  fi
 }
 
-link_skills() {
-  local dest_dir="$1"
-  mkdir -p "$dest_dir"
-  for skill_dir in "$ROOT_DIR"/skills/*; do
-    [[ -d "$skill_dir" ]] || continue
-    local name
-    name="$(basename "$skill_dir")"
-    rm -rf "$dest_dir/$name"
-    ln -s "$skill_dir" "$dest_dir/$name"
-  done
+place_symlink() {
+  local src="$1"
+  local dest="$2"
+  local force="$3"
+  check_symlink_dest "$src" "$dest" "$force"
+  mkdir -p "$(dirname "$dest")"
+  if [[ -L "$dest" ]]; then
+    rm -f "$dest"
+  elif [[ -e "$dest" ]]; then
+    rm -rf "$dest"
+  fi
+  ln -s "$src" "$dest"
 }
 
 install_antigravity() {
+  local force=0
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --force) force=1; shift ;;
+      -h|--help) usage; exit 0 ;;
+      *) usage_err "Unknown antigravity option: $1" ;;
+    esac
+  done
+
+  [[ -n "${HOME:-}" ]] || die "HOME is not set."
   local dest="$HOME/.gemini/config/plugins/$PLUGIN_NAME"
-  mkdir -p "$(dirname "$dest")"
-  rm -rf "$dest"
-  ln -s "$ROOT_DIR" "$dest"
+  place_symlink "$ROOT_DIR" "$dest" "$force"
   echo "Linked Antigravity plugin: $dest -> $ROOT_DIR"
 }
 
-install_claude() {
-  mkdir -p "$HOME/.claude/agents"
-
-  # Adapt frontmatter for Claude Code while keeping each agent body verbatim
-  python3 - "$ROOT_DIR/agents" "$HOME/.claude/agents" <<'PY'
-import os, sys
-src_dir, dst_dir = sys.argv[1:3]
-agents = [
-    ("design-reviewer.md", "design-reviewer",
-     "Adversarial, read-only design and diff reviewer (Pre-Code Gate and Pre-PR Diff Audit).",
-     "Read, Glob, Grep, Bash"),
-    ("coder.md", "coder",
-     "Disposable branch implementer for a single coding request (codes on branch, runs deterministic checks, never merges into main).",
-     "Read, Edit, Write, Glob, Grep, Bash"),
-]
-for fname, name, desc, tools in agents:
-    with open(os.path.join(src_dir, fname), "r", encoding="utf-8") as f:
-        text = f.read()
-    parts = text.split("---", 2)
-    body = parts[2] if len(parts) == 3 else text
-    frontmatter = f"---\nname: {name}\ndescription: {desc}\ntools: {tools}\n---"
-    with open(os.path.join(dst_dir, fname), "w", encoding="utf-8") as f:
-        f.write(frontmatter + body)
-PY
-
-  link_skills "$HOME/.claude/skills"
-
-  local rules_content
-  rules_content="$(cat "$ROOT_DIR/rules/AGENTS.md")"$'\n\n'"Deterministic pre-merge script: \`$ROOT_DIR/scripts/pre-merge-check.sh\`"
-  upsert_block "$HOME/.claude/CLAUDE.md" "$rules_content"
-  echo "Installed into Claude Code (~/.claude)"
-}
-
-install_codex() {
-  link_skills "$HOME/.codex/skills"
-
-  local rules_content
-  rules_content="$(cat "$ROOT_DIR/rules/AGENTS.md")"$'\n\n'"Deterministic pre-merge script: \`$ROOT_DIR/scripts/pre-merge-check.sh\`"
-  upsert_block "$HOME/.codex/AGENTS.md" "$rules_content"
-  echo "Installed into Codex (~/.codex)"
-}
-
-install_gemini_cli() {
-  link_skills "$HOME/.gemini/skills"
-
-  local rules_content
-  rules_content="$(cat "$ROOT_DIR/rules/AGENTS.md")"$'\n\n'"Deterministic pre-merge script: \`$ROOT_DIR/scripts/pre-merge-check.sh\`"
-  upsert_block "$HOME/.gemini/GEMINI.md" "$rules_content"
-  echo "Installed into Gemini CLI (~/.gemini)"
-}
-
 install_repo() {
-  local repo_path="$1"; shift
-  local add_arch=0 add_hook=0
+  local repo_path="" add_arch=0 add_hook=0 force=0
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --arch) add_arch=1; shift ;;
       --hook) add_hook=1; shift ;;
-      *) echo "Unknown repo option: $1" >&2; exit 2 ;;
+      --force) force=1; shift ;;
+      -h|--help) usage; exit 0 ;;
+      -*) usage_err "Unknown repo option: $1" ;;
+      *)
+        [[ -z "$repo_path" ]] || usage_err "Unexpected argument: $1"
+        repo_path="$1"; shift
+        ;;
     esac
   done
 
-  repo_path="$(cd "$repo_path" && pwd)"
-  link_skills "$repo_path/.agents/skills"
-  echo "Linked skills in $repo_path/.agents/skills/"
+  [[ -n "$repo_path" ]] || usage_err "Missing <path> argument for repo target."
+  [[ -d "$repo_path" ]] || die "Repository path does not exist or is not a directory: $repo_path"
+  repo_path="$(cd "$repo_path" && pwd -P)"
+
+  local skills_dest="$repo_path/.agents/skills"
+  local skill_dir name
+  for skill_dir in "$ROOT_DIR"/skills/*; do
+    [[ -d "$skill_dir" ]] || continue
+    name="$(basename "$skill_dir")"
+    check_symlink_dest "$skill_dir" "$skills_dest/$name" "$force"
+  done
+
+  local hooks_dir="" pre_push=""
+  if [[ $add_hook -eq 1 ]]; then
+    [[ -x "$PRE_MERGE_SCRIPT" ]] || die "Missing executable pre-merge script: $PRE_MERGE_SCRIPT"
+    if ! hooks_dir="$(git -C "$repo_path" rev-parse --git-path hooks 2>/dev/null)"; then
+      die "--hook requires a git repository: $repo_path"
+    fi
+    if [[ "$hooks_dir" != /* ]]; then
+      hooks_dir="$repo_path/$hooks_dir"
+    fi
+    pre_push="$hooks_dir/pre-push"
+    if [[ -e "$pre_push" || -L "$pre_push" ]]; then
+      if [[ ! -L "$pre_push" && -d "$pre_push" ]]; then
+        die "Git pre-push hook path is a directory: $pre_push"
+      fi
+      if [[ $force -ne 1 ]]; then
+        die "Git pre-push hook already exists: $pre_push (re-run with --force to overwrite, or invoke \"$PRE_MERGE_SCRIPT\" from your existing hook)"
+      fi
+    fi
+  fi
+
+  for skill_dir in "$ROOT_DIR"/skills/*; do
+    [[ -d "$skill_dir" ]] || continue
+    name="$(basename "$skill_dir")"
+    place_symlink "$skill_dir" "$skills_dest/$name" "$force"
+  done
+  echo "Linked skills in $skills_dest/"
 
   if [[ $add_arch -eq 1 ]]; then
     if [[ -f "$repo_path/ARCHITECTURE.md" ]]; then
@@ -144,33 +135,29 @@ install_repo() {
   fi
 
   if [[ $add_hook -eq 1 ]]; then
-    if [[ -d "$repo_path/.git/hooks" ]]; then
-      local pre_push="$repo_path/.git/hooks/pre-push"
-      cat > "$pre_push" <<EOF
+    mkdir -p "$hooks_dir"
+    rm -f "$pre_push"
+    cat > "$pre_push" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
-exec "$ROOT_DIR/scripts/pre-merge-check.sh"
+exec "$PRE_MERGE_SCRIPT"
 EOF
-      chmod +x "$pre_push"
-      echo "Installed git pre-push hook: $pre_push"
-    else
-      echo "Skipped --hook: $repo_path is not a git repo root" >&2
-    fi
+    chmod +x "$pre_push"
+    echo "Installed git pre-push hook: $pre_push"
   fi
 }
 
 [[ $# -lt 1 ]] && { usage >&2; exit 2; }
 
 case "$1" in
-  antigravity) install_antigravity ;;
-  claude) install_claude ;;
-  codex) install_codex ;;
-  gemini-cli) install_gemini_cli ;;
+  antigravity)
+    shift
+    install_antigravity "$@"
+    ;;
   repo)
-    [[ $# -lt 2 ]] && { usage >&2; exit 2; }
     shift
     install_repo "$@"
     ;;
   -h|--help) usage ;;
-  *) echo "Unknown target: $1" >&2; usage >&2; exit 2 ;;
+  *) usage_err "Unknown target: $1" ;;
 esac

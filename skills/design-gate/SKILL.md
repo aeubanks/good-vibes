@@ -37,8 +37,8 @@ The coordinator spawns a fresh `coder` subagent (using an isolated worktree if r
 2. Implements minimally following the plan and invariants.
 3. Runs deterministic checks:
    ```bash
-   # pre-merge-check.sh lives at ../../scripts/pre-merge-check.sh relative to this SKILL.md
-   <skill-root>/../../scripts/pre-merge-check.sh
+   # pre-merge-check.sh lives at scripts/pre-merge-check.sh relative to this SKILL.md
+   <skill-root>/scripts/pre-merge-check.sh
    ```
    plus the repository's build, lint, and test suite. Fixes every mechanical failure.
 4. Keeps the branch squashed to **1 clean commit** ahead of `main` (following `skills/commit-message/SKILL.md`) and returns only a compact report containing the branch name, exact `Commit SHA`, diff budget, summary, and any `Design Decisions for Human Review`.
@@ -53,7 +53,7 @@ The coordinator spawns a fresh `coder` subagent (using an isolated worktree if r
 
 1. Never merge with raw `git merge` commands. Run the deterministic landing script:
    ```bash
-   <skill-root>/../../scripts/land-branch.sh <branch> --sha <AUDITED_SHA>
+   <skill-root>/scripts/land-branch.sh <branch> --sha <AUDITED_SHA>
    ```
    `land-branch.sh` verifies clean working tree, exact `AUDITED_SHA`, zero merge commits, single squashed commit, linear ancestry against `main`, and passing `pre-merge-check.sh`, then fast-forwards `main` and deletes `<branch>`. (If `main` moved due to parallel work, have `coder` rebase onto `main` and re-run deterministic checks first.)
 2. Report concisely to the user:

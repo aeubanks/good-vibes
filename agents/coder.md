@@ -30,7 +30,7 @@ You implement one focused change on a dedicated git branch in an isolated contex
    - **Pre-existing issues**: Never bundle an unrelated pre-existing bugfix into your feature diff and never hack around it. If you discover a pre-existing issue while implementing, stop and report it concisely to the coordinator so it can be fixed and landed into `main` first.
    - Update `ARCHITECTURE.md` in the same commit if core types, ownership, or invariants changed.
 3. **Deterministic Pre-Merge Gate**:
-   - Run `pre-merge-check.sh` (at `scripts/pre-merge-check.sh` in `design-discipline`) plus the repo's build, lint, and test commands.
+   - Run `pre-merge-check.sh` (at `skills/design-gate/scripts/pre-merge-check.sh` in `design-discipline`) plus the repo's build, lint, and test commands.
    - Fix all mechanical failures (formatting, warnings, failing tests, hygiene checks) before committing.
 4. **Single Squashed Commit on Branch**:
    - Follow `skills/commit-message/SKILL.md` (match repo subject style, concise prose explaining why/design/impact, no bullet-wall dumps or review-history narration).
