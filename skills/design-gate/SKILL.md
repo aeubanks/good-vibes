@@ -48,7 +48,7 @@ The coordinator spawns a fresh `coder` subagent with the user request and the ex
 
 1. Keep both `coder` and `design-reviewer` alive across `REVISE` rounds and any rebase onto updated `main` (e.g., after an earlier parallel branch lands: have `coder` rebase onto `main`, re-run deterministic checks, and send the new SHA to the same `design-reviewer` for re-audit) until after `land-branch.sh` succeeds.
 2. Once `design-reviewer` returns `PASS` on a commit fast-forwardable onto current `main`, terminate a `Workspace="share"` `coder` (`manage_subagents(kill)`) **before** calling `land-branch.sh` so its linked worktree releases the branch checkout while preserving commits in shared `.git`.
-3. Never merge with raw `git merge`. Land the branch via `./scripts/land-branch.sh <branch> --sha <AUDITED_SHA>`, which runs all pre-landing safety/history checks, fast-forwards `main`, and deletes `<branch>`.
+3. Never merge with raw `git merge`. Land the branch via `./scripts/land-branch.sh <branch> --sha <AUDITED_SHA>`, which runs all pre-landing safety/history checks, fast-forwards `main`, and deletes `<branch>`. Upstream-PR repositories can override this step with a workspace rule (e.g., `.agents/rules/upstream.md`) to leave each audited 1-commit branch ready for upstream PRs while still completing subagent cleanup and final reporting.
 4. Terminate any remaining finished `coder` and `design-reviewer` subagents once `land-branch.sh` succeeds (`manage_subagents(kill)` in Antigravity) so idle subagents don't pile up.
 5. Report concisely to the user:
    - Merged commit SHA / PR link + net LOC
@@ -73,6 +73,7 @@ When initializing a new Rust crate (or workspace, under `[workspace.lints.*]`), 
 ```toml
 [lints.rust]
 unsafe_code = "forbid"
+unused = { level = "deny", priority = -1 }
 
 [lints.clippy]
 unwrap_used = "deny"
@@ -90,6 +91,8 @@ allow-unwrap-in-tests = true
 allow-expect-in-tests = true
 allow-panic-in-tests = true
 ```
+
+These `allow-*-in-tests = true` settings cover `#[cfg(test)]` modules and `#[test]` functions, not non-`#[test]` helpers in `tests/*.rs` integration test crates; prefer pattern matching, assertions, or returning `Result` in those helpers instead of `unwrap()` or `expect()`.
 
 Also ensure Cargo's dependency soak time (`[registry] global-min-publish-age = "7 days"`) is configured and never bypassed via `--config` or `CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE=0` (verified automatically by `pre-merge-check.sh`). Never silence lints with `#[allow(...)]` or `#[expect(...)]` without clear justification. For recurring repo-specific API bans (e.g., disallowing `HashMap` where determinism matters or `SystemTime::now` in favor of an injected clock), use Clippy's built-in `disallowed-methods` / `disallowed-types` entries in `clippy.toml` with a `reason` pointing to the preferred replacement.
 

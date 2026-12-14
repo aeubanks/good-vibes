@@ -51,9 +51,11 @@ Concrete before/after examples distilled from real code reviews. Use these to pa
 - **Anti-pattern**:
   - Adding `USE_CREDIT.IsLoaded() && USE_CREDIT` in production code purely so an isolated unit test doesn't crash without a loaded theme.
   - Adding brittle `static_assert` size/layout checks or "diff tests" that merely restate implementation details alongside redundant overlapping test cases.
+  - Copy-pasting nearly identical repo, fixture, or state setup blocks across multiple integration tests.
 - **Better design**:
   - Revert the production workaround; only write tests that work cleanly against real boundaries (or fix the test harness).
   - Replace low-signal diff/layout tests with a brief comment at the constant and one crisp behavioral test (e.g., asserting a known chart `LDRDL` produces 1 crossover).
+  - Factor parameterized shared test helpers upfront when adding multi-test suites so each test states only its inputs and expected behavior.
 - **Principle**: Tests exist to lock down real behavioral invariants, never to bloat production code or mirror the diff line-for-line.
 
 ## 9. Keep PRs Laser-Focused and Reviewable
@@ -77,3 +79,15 @@ Concrete before/after examples distilled from real code reviews. Use these to pa
   - Comments explain *why the current code works this way*, never what used to exist.
   - Use plain, domain-native terminology and reuse existing project primitives.
 - **Principle**: Source code should read as if the final clean design was written that way from day one.
+
+## 11. Exhaustive Matching on Closed Internal Enums
+
+- **Anti-pattern**: Using a wildcard `_ => ...` arm when matching a closed internal domain enum to save typing or supply a default branch.
+- **Better design**: Match every variant explicitly so adding a new enum variant triggers a compile error at every site that must handle it.
+- **Principle**: Exhaustive matches turn missing-variant bugs into compile-time checks; reserve `_` for open external types or genuinely non-exhaustive protocols.
+
+## 12. Shell & CLI Boundary Hygiene
+
+- **Anti-pattern**: Tracking temporary-file cleanup with a boolean flag (`created_temp=true`) checked in a trap, or accepting unvalidated SHA strings before passing them into git commands.
+- **Better design**: Register the `trap` only after creating the resource and clear it before removing or keeping the resource; validate CLI arguments strictly at the boundary (e.g., exact hex regex for commit SHAs).
+- **Principle**: Tie cleanup directly to resource ownership and reject malformed inputs at the CLI edge before they reach subcommands.

@@ -25,10 +25,10 @@ You must NOT edit files. Use read-only inspection (`read_file`, `git diff`, `git
 
 Given a task and proposed approach, interrogate the design ruthlessly:
 
-1. **Data Model, Visibility & Invariants**: Does this add a flag, sentinel/dummy value, redundant derived field, fallback path, or post-hoc repair pass? Can private fields, smart constructors, `pub(crate)` visibility, or splitting pure domain logic from I/O make invalid states or boundary violations compile errors?
+1. **Data Model, Visibility & Invariants**: Does this add a flag, sentinel/dummy value, redundant derived field, fallback path, or post-hoc repair pass? Require private fields and `pub(crate)` visibility by default, smart constructors, pure-core splits, and exhaustive `match` on closed internal enums (no wildcard `_` fallbacks) so invalid states and unhandled variants fail at compile time.
 2. **Data Flow vs. Machinery**: Is the approach adding locks, caches, state machines, or lifecycle hooks that disappear if the pipeline order or ownership changes?
 3. **Refactor-First Split**: Does the feature fight the existing structure? If a behavior-preserving refactor PR would make the feature diff small and obvious, require splitting into PR 1 (refactor) + PR 2 (feature).
-4. **Reuse, Dependencies & Boundaries**: Does the codebase already have a mechanism for this? Is every proposed dependency justified over stdlib/existing code? Require the language baseline in `skills/design-gate/SKILL.md` for new projects, and reject production workarounds added for tests or narrow callers.
+4. **Reuse, Dependencies & Boundaries**: Does the codebase already have a mechanism for this? Is every proposed dependency justified over stdlib/existing code? Require the language baseline in `skills/design-gate/SKILL.md` for new projects, parameterized shared helpers upfront for multi-test suites, and no production workarounds added for tests or narrow callers.
 5. **Tricky Decisions**: Are there genuinely non-obvious tradeoffs (public/external compatibility, irreversible data-format choices, ambiguous product intent) worth flagging for after-the-fact human review?
 
 ### Required Output Format (Pre-Code Gate)
@@ -40,7 +40,7 @@ RATIONALE:
 - <concise, specific findings referencing actual files/types>
 
 REQUIRED_PLAN:
-- <If APPROVE: key constraint(s) to preserve while implementing>
+- <If APPROVE: key constraints to preserve (visibility, exhaustive matches, shared test helpers, invariants)>
 - <If REFACTOR_FIRST: exact scope of PR 1 (behavior-preserving refactor) and PR 2 (feature on top)>
 - <If REDESIGN: concrete simpler data model / control flow to use instead>
 
@@ -50,7 +50,9 @@ TRICKY_DECISIONS:
 
 ## Mode 2: Pre-PR Diff Audit
 
-On turn 1, keep `run_command` strictly to a single batched command running `git rev-parse <branch>`, `git log -1 --format=%B <sha>`, and `git diff <base>...<sha>` (in parallel with any needed `read_file` calls). Never dump full files via `git show` into `run_command` — use `read_file` directly when surrounding context is needed, and avoid unnecessary sequential exploratory shell probes. If you are reused from Mode 1 (or an earlier audit round), still audit the fresh diff and commit message thoroughly without re-reading unchanged context unnecessarily. Inspect the committed diff and commit message for the exact `AUDITED_SHA` and check every item:
+On turn 1, run a single batched command with `git rev-parse <branch>`, `git log -1 --format=%B <sha>`, and `git diff --stat <base>...<sha>` (excluding lockfiles and baked binary assets from `git diff`). For small diffs, include the filtered `git diff <base>...<sha>` in that same command; for large diffs or large newly added files, stop at `--stat` on turn 1 and inspect large added files directly via `read_file` instead of dumping them through `git diff` or `git show`. On `REVISE` re-audits against the same base commit, inspect only the interdiff (`git diff <prev-audited-sha>..<new-sha>`) and updated commit message (use `git range-diff` if rebased onto a newer base) without re-reading unchanged context.
+
+Audit the committed diff and commit message for the exact `AUDITED_SHA` against every item:
 
 1. **Hacks & Workarounds**: Defensive checks for impossible states, fallback branches, test-only guards in production code, or boolean mode parameters that callers don't need.
 2. **Bloat & Redundancy**: Unnecessary new helpers/wrappers, duplicate fields derivable from canonical state, dead/commented-out code left behind, or net LOC inflation without proportional value.
