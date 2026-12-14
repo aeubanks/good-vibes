@@ -30,7 +30,7 @@ You implement one focused change on a dedicated git branch in an isolated contex
 3. **Single Squashed Commit & Deterministic Gate**:
    - Before committing, grep the repo for callers of any removed or renamed flag, path, or symbol, and strip unnecessary internal boolean state flags or repeated boilerplate.
    - Squash your changes into **1 commit** ahead of `main` following `skills/commit-message/SKILL.md`.
-   - Run `skills/design-gate/scripts/pre-merge-check.sh` plus the repo's build, lint, and test commands; if any check fails, fix, amend the single commit, and re-run checks until passing.
+   - Run `skills/design-gate/scripts/pre-merge-check.sh` plus the repo's build, lint, and test commands (for Rust repos, invoke `cargo` with `SCCACHE_BASEDIRS="$(git rev-parse --show-toplevel)" SCCACHE_ALLOW_INCREMENTAL=cache`, which works identically in main checkouts and linked worktrees); if any check fails, fix, amend the single commit, and re-run checks until passing.
 4. **Respond to Review Feedback (`REVISE`)**:
    - Apply every item in `REQUIRED_EDITS`, amend/squash so the branch stays at **1 commit**, re-verify the commit message matches the final diff (never mention review rounds), re-run Step 3 checks, and return the new commit SHA.
 

@@ -20,6 +20,7 @@ export GIT_AUTHOR_EMAIL="test@example.com"
 export GIT_COMMITTER_NAME="Test"
 export GIT_COMMITTER_EMAIL="test@example.com"
 unset CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE \
+  SCCACHE_BASEDIRS SCCACHE_ALLOW_INCREMENTAL \
   GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR \
   GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT \
   GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_PREFIX
@@ -136,18 +137,20 @@ git -C "$r_local" commit -q -m "Add recursive local check"
 assert_ok "pre-merge runs local .design-checks.sh with recursion guard" run_in "$r_local" "$PRE_MERGE_SCRIPT" --base main
 assert_eq "local .design-checks.sh ran exactly once" "ran" "$(cat "$local_log" 2>/dev/null || true)"
 
-# 2c. pre-merge-check.sh: Rust file filter + Cargo soak-time validation
+# 2c. pre-merge-check.sh: Rust file filter, sccache env defaults, and Cargo soak-time validation
 STUB_BIN="$TMP_DIR/stub-bin"
 CARGO_LOG="$TMP_DIR/cargo.log"
 mkdir -p "$STUB_BIN"
 cat > "$STUB_BIN/cargo" <<'EOF'
 #!/usr/bin/env bash
-printf '%s\n' "$*" >> "$CARGO_LOG"
+printf '%s|SCCACHE_BASEDIRS=%s|SCCACHE_ALLOW_INCREMENTAL=%s|\n' \
+  "$*" "${SCCACHE_BASEDIRS:-}" "${SCCACHE_ALLOW_INCREMENTAL:-}" >> "$CARGO_LOG"
 EOF
 chmod +x "$STUB_BIN/cargo"
 
 r_rust="$TMP_DIR/rust"
 init_repo "$r_rust"
+r_rust_canon="$(cd "$r_rust" && pwd -P)"
 commit_file "$r_rust" "Cargo.toml" $'[package]\nname = "demo"\nversion = "0.1.0"' "Add Cargo.toml"
 run_rust_check() {
   run_in "$r_rust" env PATH="$STUB_BIN:$PATH" CARGO_LOG="$CARGO_LOG" "$PRE_MERGE_SCRIPT" --base main
@@ -171,6 +174,16 @@ commit_file "$r_rust" ".cargo/config.toml" $'[registry]\nglobal-min-publish-age 
 rm -f "$CARGO_LOG"
 assert_ok "pre-merge accepts valid Cargo soak age" run_rust_check
 assert_ok "stub cargo invoked for valid .cargo/config.toml diff" grep -Fq "clippy" "$CARGO_LOG"
+assert_ok "pre-merge defaults SCCACHE_BASEDIRS to canonical repo root" grep -Fq "|SCCACHE_BASEDIRS=${r_rust_canon}|" "$CARGO_LOG"
+assert_ok "pre-merge defaults SCCACHE_ALLOW_INCREMENTAL=cache" grep -Fq "|SCCACHE_ALLOW_INCREMENTAL=cache|" "$CARGO_LOG"
+
+rm -f "$CARGO_LOG"
+assert_ok "pre-merge preserves explicit sccache overrides" \
+  run_in "$r_rust" env PATH="$STUB_BIN:$PATH" CARGO_LOG="$CARGO_LOG" \
+    SCCACHE_BASEDIRS="/custom/root" SCCACHE_ALLOW_INCREMENTAL="false" \
+    "$PRE_MERGE_SCRIPT" --base main
+assert_ok "stub cargo receives overridden SCCACHE_BASEDIRS" grep -Fq "|SCCACHE_BASEDIRS=/custom/root|" "$CARGO_LOG"
+assert_ok "stub cargo receives overridden SCCACHE_ALLOW_INCREMENTAL" grep -Fq "|SCCACHE_ALLOW_INCREMENTAL=false|" "$CARGO_LOG"
 
 # 3. land-branch.sh invariants
 r_land="$TMP_DIR/land"

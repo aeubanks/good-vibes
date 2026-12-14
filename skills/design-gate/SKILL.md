@@ -28,9 +28,9 @@ If `VERDICT` is `REFACTOR_FIRST`, execute Steps 2–4 **first** for the behavior
 
 ## Step 2: Isolated Implementation (Coordinator → `coder`)
 
-The coordinator spawns a fresh `coder` subagent sequentially in the default shared workspace so language build caches (like Cargo's `target/`) stay warm, with:
-- The user request
-- The exact `design-reviewer` verdict and `REQUIRED_PLAN`
+The coordinator spawns a fresh `coder` subagent with the user request and the exact `design-reviewer` verdict and `REQUIRED_PLAN`:
+- **Single sequential change on a clean working tree**: Use `Workspace="inherit"` so local build directories (such as Cargo's `target/`) stay warm.
+- **Parallel independent commits (or a dirty main working tree)**: Use `Workspace="share"` to give each `coder` an isolated linked git worktree (with its own `target/`) while sharing `.git` refs and objects. Pair with `sccache` (see Rust baseline below) to avoid cold recompiles across worktrees.
 
 `coder`:
 1. Creates a dedicated branch from `main`.
@@ -46,9 +46,11 @@ The coordinator spawns a fresh `coder` subagent sequentially in the default shar
 
 ## Step 4: Land to `main` via `land-branch.sh` & Surface Tricky Decisions (Coordinator)
 
-1. Never merge with raw `git merge`. Land the branch via `./scripts/land-branch.sh <branch> --sha <AUDITED_SHA>`, which runs all pre-landing safety/history checks, fast-forwards `main`, and deletes `<branch>`. (If `main` moved before landing, have `coder` rebase onto `main`, re-run deterministic checks, and re-audit the new SHA first.)
-2. Terminate finished `coder` and `design-reviewer` subagents once the commit is landed (`manage_subagents(kill)` in Antigravity) so idle subagents don't pile up.
-3. Report concisely to the user:
+1. Keep `coder` alive across `REVISE` rounds and any rebase onto updated `main` (e.g., after an earlier parallel branch lands: have `coder` rebase onto `main`, re-run deterministic checks, and re-audit the new SHA first).
+2. Once `design-reviewer` returns `PASS` on a commit fast-forwardable onto current `main`, terminate a `Workspace="share"` `coder` (`manage_subagents(kill)`) **before** calling `land-branch.sh` so its linked worktree releases the branch checkout while preserving commits in shared `.git`.
+3. Never merge with raw `git merge`. Land the branch via `./scripts/land-branch.sh <branch> --sha <AUDITED_SHA>`, which runs all pre-landing safety/history checks, fast-forwards `main`, and deletes `<branch>`.
+4. Terminate any remaining finished `coder` and `design-reviewer` subagents once the commit is landed (`manage_subagents(kill)` in Antigravity) so idle subagents don't pile up.
+5. Report concisely to the user:
    - Merged commit SHA / PR link + net LOC
    - 1–2 sentence summary (noting if split into refactor + feature commits)
    - `## Design Decisions for Human Review` — **only** when genuinely non-obvious tradeoffs exist (omit if straightforward):
@@ -87,6 +89,8 @@ allow-panic-in-tests = true
 ```
 
 Also ensure Cargo's dependency soak time (`[registry] global-min-publish-age = "7 days"`) is configured and never bypassed via `--config` or `CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE=0` (verified automatically by `pre-merge-check.sh`). Never silence lints with `#[allow(...)]` or `#[expect(...)]` without clear justification. For recurring repo-specific API bans (e.g., disallowing `HashMap` where determinism matters or `SystemTime::now` in favor of an injected clock), use Clippy's built-in `disallowed-methods` / `disallowed-types` entries in `clippy.toml` with a `reason` pointing to the preferred replacement.
+
+For shared compilation caching across linked worktrees, use `sccache >= 0.21.0` with `[build] rustc-wrapper = "sccache"` in `~/.cargo/config.toml` and keep Cargo's default incremental compilation enabled. Invoke Cargo with `SCCACHE_BASEDIRS="$(git rev-parse --show-toplevel)"` (must be the worktree root itself, never a parent directory like `/tmp`) and `SCCACHE_ALLOW_INCREMENTAL=cache`; `pre-merge-check.sh` exports both defaults automatically.
 
 ---
 

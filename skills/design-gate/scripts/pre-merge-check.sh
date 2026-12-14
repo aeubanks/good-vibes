@@ -36,6 +36,7 @@ if [[ -z "$REPO_ROOT" ]]; then
   exit 2
 fi
 cd "$REPO_ROOT"
+REPO_ROOT="$(pwd -P)"
 
 if ! git rev-parse --verify --quiet HEAD >/dev/null; then
   echo "ERROR: Repository has no commits yet (unborn HEAD)." >&2
@@ -91,6 +92,11 @@ else
 fi
 
 echo "=== Deterministic Pre-Merge Check ($RANGE_LABEL) ==="
+
+# Default sccache settings so linked worktrees share cache hits without
+# requiring sccache to be installed (explicit caller overrides win).
+export SCCACHE_BASEDIRS="${SCCACHE_BASEDIRS:-$REPO_ROOT}"
+export SCCACHE_ALLOW_INCREMENTAL="${SCCACHE_ALLOW_INCREMENTAL:-cache}"
 
 # 1. Repo-specific deterministic check script (first match only, recursion-guarded)
 if [[ "${DESIGN_PRE_MERGE_ACTIVE:-0}" != "1" ]]; then
