@@ -145,15 +145,6 @@ install_repo() {
 
   if [[ $add_hook -eq 1 ]]; then
     if [[ -d "$repo_path/.git/hooks" ]]; then
-      local pre_commit="$repo_path/.git/hooks/pre-commit"
-      cat > "$pre_commit" <<EOF
-#!/usr/bin/env bash
-set -euo pipefail
-exec "$ROOT_DIR/scripts/pre-merge-check.sh" --staged --fast
-EOF
-      chmod +x "$pre_commit"
-      echo "Installed git pre-commit hook (fast): $pre_commit"
-
       local pre_push="$repo_path/.git/hooks/pre-push"
       cat > "$pre_push" <<EOF
 #!/usr/bin/env bash
@@ -161,7 +152,7 @@ set -euo pipefail
 exec "$ROOT_DIR/scripts/pre-merge-check.sh"
 EOF
       chmod +x "$pre_push"
-      echo "Installed git pre-push hook (full): $pre_push"
+      echo "Installed git pre-push hook: $pre_push"
     else
       echo "Skipped --hook: $repo_path is not a git repo root" >&2
     fi
