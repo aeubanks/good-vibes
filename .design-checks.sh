@@ -143,8 +143,8 @@ CARGO_LOG="$TMP_DIR/cargo.log"
 mkdir -p "$STUB_BIN"
 cat > "$STUB_BIN/cargo" <<'EOF'
 #!/usr/bin/env bash
-printf '%s|SCCACHE_BASEDIRS=%s|SCCACHE_ALLOW_INCREMENTAL=%s|\n' \
-  "$*" "${SCCACHE_BASEDIRS:-}" "${SCCACHE_ALLOW_INCREMENTAL:-}" >> "$CARGO_LOG"
+printf '%s|SCCACHE_BASEDIRS=%s|SCCACHE_ALLOW_INCREMENTAL=%s|PATH=%s|\n' \
+  "$*" "${SCCACHE_BASEDIRS:-}" "${SCCACHE_ALLOW_INCREMENTAL:-}" "${PATH:-}" >> "$CARGO_LOG"
 EOF
 chmod +x "$STUB_BIN/cargo"
 
@@ -184,6 +184,42 @@ assert_ok "pre-merge preserves explicit sccache overrides" \
     "$PRE_MERGE_SCRIPT" --base main
 assert_ok "stub cargo receives overridden SCCACHE_BASEDIRS" grep -Fq "|SCCACHE_BASEDIRS=/custom/root|" "$CARGO_LOG"
 assert_ok "stub cargo receives overridden SCCACHE_ALLOW_INCREMENTAL" grep -Fq "|SCCACHE_ALLOW_INCREMENTAL=false|" "$CARGO_LOG"
+
+NO_CARGO_BIN="$TMP_DIR/no-cargo-bin"
+mkdir -p "$NO_CARGO_BIN"
+ln -s "$BASH" "$NO_CARGO_BIN/bash"
+ln -s "$(python3 -c 'import sys; print(sys.executable)')" "$NO_CARGO_BIN/python3"
+for util in git sed tail basename env grep tr; do
+  util_path="$(command -v "$util" 2>/dev/null || true)"
+  [[ -n "$util_path" ]] && ln -s "$util_path" "$NO_CARGO_BIN/$util"
+done
+
+rm -f "$CARGO_LOG"
+assert_fail "pre-merge fails loudly when cargo is missing for Rust diff" \
+  "cargo not found on PATH" \
+  run_in "$r_rust" env PATH="$NO_CARGO_BIN" CARGO_LOG="$CARGO_LOG" "$PRE_MERGE_SCRIPT" --base main
+
+CARGO_HOME_FALLBACK="$TMP_DIR/cargo-home-fallback"
+mkdir -p "$CARGO_HOME_FALLBACK/bin"
+ln -s "$STUB_BIN/cargo" "$CARGO_HOME_FALLBACK/bin/cargo"
+rm -f "$CARGO_LOG"
+assert_ok "pre-merge resolves cargo from CARGO_HOME/bin fallback" \
+  run_in "$r_rust" env PATH="$NO_CARGO_BIN" CARGO_HOME="$CARGO_HOME_FALLBACK" CARGO_LOG="$CARGO_LOG" \
+    "$PRE_MERGE_SCRIPT" --base main
+assert_ok "CARGO_HOME fallback invokes stub cargo" grep -Fq "clippy" "$CARGO_LOG"
+assert_ok "CARGO_HOME fallback prepends CARGO_HOME/bin to PATH" \
+  grep -Fq "|PATH=${CARGO_HOME_FALLBACK}/bin:${NO_CARGO_BIN}|" "$CARGO_LOG"
+
+HOME_FALLBACK="$TMP_DIR/home-fallback"
+mkdir -p "$HOME_FALLBACK/.cargo/bin"
+ln -s "$STUB_BIN/cargo" "$HOME_FALLBACK/.cargo/bin/cargo"
+rm -f "$CARGO_LOG"
+assert_ok "pre-merge resolves cargo from HOME/.cargo/bin when CARGO_HOME is unset" \
+  run_in "$r_rust" env -u CARGO_HOME HOME="$HOME_FALLBACK" PATH="$NO_CARGO_BIN" CARGO_LOG="$CARGO_LOG" \
+    "$PRE_MERGE_SCRIPT" --base main
+assert_ok "HOME/.cargo/bin fallback invokes stub cargo" grep -Fq "clippy" "$CARGO_LOG"
+assert_ok "HOME/.cargo/bin fallback prepends HOME/.cargo/bin to PATH" \
+  grep -Fq "|PATH=${HOME_FALLBACK}/.cargo/bin:${NO_CARGO_BIN}|" "$CARGO_LOG"
 
 # 3. land-branch.sh invariants
 r_land="$TMP_DIR/land"

@@ -180,21 +180,32 @@ if [[ ${#CHANGED_FILES[@]} -gt 0 ]]; then
   fi
 
   # Rust cargo fmt + clippy + soak-time config check (only when Rust files changed)
-  if [[ -f "Cargo.toml" ]] && command -v cargo >/dev/null 2>&1; then
+  if [[ -f "Cargo.toml" ]]; then
     RUST_CHANGED=0
     for f in "${CHANGED_FILES[@]}"; do
       [[ "$f" =~ (^|/)([^/]+\.rs|Cargo\.(toml|lock)|\.?clippy\.toml|\.cargo/config(\.toml)?)$ ]] && { RUST_CHANGED=1; break; }
     done
     if [[ $RUST_CHANGED -eq 1 ]]; then
-      if cargo fmt -- --check; then
-        pass "cargo fmt"
-      else
-        fail "cargo fmt violations"
+      CARGO_DIR=""
+      if ! command -v cargo >/dev/null 2>&1; then
+        CARGO_DIR="${CARGO_HOME:-${HOME:+$HOME/.cargo}}"
+        if [[ -n "$CARGO_DIR" && -f "$CARGO_DIR/bin/cargo" && -x "$CARGO_DIR/bin/cargo" ]]; then
+          export PATH="$CARGO_DIR/bin:$PATH"
+        fi
       fi
-      if cargo clippy --all-targets -- -D warnings; then
-        pass "cargo clippy --all-targets -- -D warnings"
+      if command -v cargo >/dev/null 2>&1; then
+        if cargo fmt -- --check; then
+          pass "cargo fmt"
+        else
+          fail "cargo fmt violations"
+        fi
+        if cargo clippy --all-targets -- -D warnings; then
+          pass "cargo clippy --all-targets -- -D warnings"
+        else
+          fail "cargo clippy violations"
+        fi
       else
-        fail "cargo clippy violations"
+        fail "cargo not found on PATH or in ${CARGO_DIR:-~/.cargo}/bin (required for Rust changes)"
       fi
       if ! command -v python3 >/dev/null 2>&1; then
         fail "python3 is required to validate Cargo registry.global-min-publish-age"
