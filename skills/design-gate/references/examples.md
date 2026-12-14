@@ -61,7 +61,7 @@ Concrete before/after examples distilled from real code reviews. Use these to pa
 - **Anti-pattern**: Mixing unrelated pre-existing bugfixes into a feature/refactor PR, or leaving commented-out dead code in place while changing surrounding code.
 - **Better design**:
   - Split prep refactors into their own behavior-preserving PR first, then stack the feature PR on top.
-  - Leave unrelated pre-existing issues out unless fixing them makes the diff strictly simpler.
+  - Never bundle unrelated pre-existing bugfixes into a feature diff; fix discovered pre-existing issues first in their own standalone commit/PR, then stack the feature on top.
   - When removing dead fields/features, delete already-commented-out dead code in the same commit so reviewers can see it was already unused.
 - **Principle**: Optimize diffs for a human reviewer's mental bandwidth — minimal net new code, one clear thesis per PR.
 

@@ -1,27 +1,29 @@
 # Design Discipline
 
-A harness-independent, autonomous design-first coding framework built around a **coordinator-gated** architecture so coding agents can never self-certify or skip design review:
+An Antigravity plugin and per-repository skill/hook kit for autonomous, design-first coding built around a **coordinator-gated** architecture so coding agents can never self-certify or skip design review:
 
 ```text
 Main Session (thin coordinator — never edits code or runs builds; ~20 lines/PR)
   ├─ 1. Spawns `design-reviewer` (Pre-Code Gate) ──► APPROVE / REDESIGN / REFACTOR_FIRST
-  ├─ 2. Spawns `coder` on a branch               ──► codes, runs pre-merge-check.sh + tests, commits locally (NO merge)
+  ├─ 2. Spawns `coder` on a branch               ──► codes, squashes 1 commit, runs pre-merge-check.sh + tests (NO merge)
   ├─ 3. Spawns `design-reviewer` (Diff Audit)    ──► audits exact commit SHA → PASS (AUDITED_SHA) or REVISE
   │       └─ REVISE ──► relays REQUIRED_EDITS back to same `coder`, re-audits until PASS
-  └─ 4. Runs `skills/design-gate/scripts/land-branch.sh <branch> --sha <AUDITED_SHA>` ──► enforces linear 1-commit history + pre-merge-check.sh + fast-forwards `main`
+  └─ 4. Runs `skills/design-gate/scripts/land-branch.sh <branch> --sha <AUDITED_SHA>` ──► verifies & fast-forwards `main`
 ```
 
 *(If `REFACTOR_FIRST` or a pre-existing bug is discovered mid-task, the coordinator lands that standalone refactor/bugfix to `main` first, then runs steps 2–4 for the feature on top.)*
 
 ## Components
 
-- **Coordinator & invariant rules** (`rules/AGENTS.md`): Enforces role separation, coordinator-gated review loops, and core design invariants.
-- **Branch implementer** (`agents/coder.md`): Disposable single-change coder with no merge authority and no nested subagent dependencies.
-- **Adversarial read-only reviewer** (`agents/design-reviewer.md`): Runs **Pre-Code Gate** and **Pre-PR Diff Audit** (signing off on exact `AUDITED_SHA`).
-- **Workflow & taste examples** (`skills/design-gate/`): Full procedure plus `references/examples.md` containing real before/after examples mined from past code reviews.
-- **Commit message guide** (`skills/commit-message/`): Plain imperative subjects matching repo style, concise why/design/impact prose, no bullet-wall dumps, and accuracy verification against the final diff.
-- **Deterministic gates** (`skills/design-gate/scripts/pre-merge-check.sh` + `skills/design-gate/scripts/land-branch.sh`): `pre-merge-check.sh` runs repo-local check scripts, auto-detected formatters/linters (`cargo fmt`, `cargo clippy`, `clang-format`, etc.), Cargo bake-time config checks, linear-history & commit hygiene scans, and diff stats; `land-branch.sh` enforces exact `AUDITED_SHA`, zero merge commits, single squashed commit, linear fast-forward onto `main`, and runs `pre-merge-check.sh` before landing.
-- **Per-repo mental model template** (`templates/ARCHITECTURE.md`): Invariant-first, <150-line architecture doc template.
+- **Coordinator & invariant rules** (`rules/AGENTS.md`): Role separation and non-negotiable design invariants.
+- **Branch implementer** (`agents/coder.md`): Disposable single-change coder (1 squashed commit on a branch, no merge authority).
+- **Adversarial read-only reviewer** (`agents/design-reviewer.md`): Runs Pre-Code Gate and Pre-PR Diff Audit on exact `AUDITED_SHA`.
+- **Design-gate workflow & examples** (`skills/design-gate/SKILL.md`, `skills/design-gate/references/examples.md`): Canonical 4-step workflow, language baselines, escalation ladder, and before/after taste examples.
+- **Commit message guide** (`skills/commit-message/SKILL.md`): Concise imperative subjects, why/design/impact prose, and accuracy against the final diff.
+- **Pre-merge checks** (`skills/design-gate/scripts/pre-merge-check.sh`): Runs repo-local checks, auto-detected formatters/linters, hygiene scans, and diff stats.
+- **Branch landing** (`skills/design-gate/scripts/land-branch.sh`): Enforces pre-landing safety/history checks and fast-forwards `main` to `AUDITED_SHA`.
+- **Installer** (`scripts/install.sh`): Symlinks the global Antigravity plugin or per-repo skills, and optionally scaffolds `ARCHITECTURE.md` and installs a git `pre-push` hook.
+- **Architecture template** (`templates/ARCHITECTURE.md`): Invariant-first, <150-line mental model template.
 
 ## Install
 
@@ -39,4 +41,4 @@ Drop an executable `.design-checks.sh` (or `.agents/pre-merge.sh`) in any repo r
 
 ## Growing Taste Examples Over Time
 
-Whenever you push back on an agent's design, add a 3-bullet entry (`Anti-pattern` / `Better design` / `Principle`) to `skills/design-gate/references/examples.md`. Because every harness links to this canonical directory, all harnesses pick up the new example immediately.
+Whenever you push back on an agent's design, add a 3-bullet entry (`Anti-pattern` / `Better design` / `Principle`) to `skills/design-gate/references/examples.md`. Because `scripts/install.sh` symlinks directly to this repository, Antigravity and linked repositories pick up updates immediately.
