@@ -25,7 +25,3 @@ Conditions guaranteed at system boundaries so downstream code **never** handles 
 1. **<Invariant name>**: <Exact guarantee and the boundary where it is enforced.>
 2. **<Invariant name>**: <Exact guarantee and the boundary where it is enforced.>
 
-## Boundaries & Non-Goals
-
-- **<Non-goal>**: <What this system intentionally does NOT model or support.>
-- **External / compatibility contracts**: <File formats, APIs, scripts, or wire schemas that must stay compatible.>
