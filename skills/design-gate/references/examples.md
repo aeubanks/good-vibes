@@ -91,3 +91,15 @@ Concrete before/after examples distilled from real code reviews. Use these to pa
 - **Anti-pattern**: Tracking temporary-file cleanup with a boolean flag (`created_temp=true`) checked in a trap, or accepting unvalidated SHA strings before passing them into git commands.
 - **Better design**: Register the `trap` only after creating the resource and clear it before removing or keeping the resource; validate CLI arguments strictly at the boundary (e.g., exact hex regex for commit SHAs).
 - **Principle**: Tie cleanup directly to resource ownership and reject malformed inputs at the CLI edge before they reach subcommands.
+
+## 13. Delete Impossible-State Guards and Trivial Forwarding Wrappers
+
+- **Anti-pattern**: Checking guaranteed non-null singletons (`PROFILEMAN`, `SONGMAN`, `BOOKKEEPER`) inside established invariants, or keeping zero/single-caller forwarding wrappers that add no abstraction.
+- **Better design**: Trust invariants established at startup and delete redundant null guards; inline single-caller wrappers and delete dead ones.
+- **Principle**: Defensive checks for impossible states hide real ownership guarantees, and trivial wrappers add indirection without value.
+
+## 14. Harden Untrusted Decoding Boundaries Once
+
+- **Anti-pattern**: Accepting Lua `NaN` table keys, missing stack growth before deep recursive deserialization, or allowing unsigned subtraction underflow on zero/out-of-range dates.
+- **Better design**: Reject malformed values, grow the stack or bound recursion depth, and use checked or clamped arithmetic once at ingestion.
+- **Principle**: Untrusted inputs fail in subtle ways; enforce value, depth, and range safety at the decoding boundary so downstream code can assume valid data.
