@@ -311,6 +311,8 @@ fi
 
 TEMP_SUBJECT_RE='^(fixup!|squash!|[Ww][Ii][Pp]([^A-Za-z0-9_]|$))'
 REVIEW_SUBJECT_RE='([Aa]ddress|[Aa]pply)[[:space:]]+review'
+FILLER_WORD_RE='(^|[^a-z0-9_])(cleanly|robust|comprehensive|seamlessly|properly)([^a-z0-9_]|$)'
+BULLET_LINE_RE='^[[:space:]]*[-*][[:space:]]+'
 COMMIT_COUNT=0
 COMMIT_HYGIENE_OK=1
 while IFS= read -r sha; do
@@ -326,6 +328,16 @@ while IFS= read -r sha; do
   fi
   if [[ "$SUBJECT" =~ $TEMP_SUBJECT_RE ]] || [[ "$SUBJECT" =~ $REVIEW_SUBJECT_RE ]]; then
     fail "Commit $SHORT_SHA subject looks like temporary/review-round narration: $SUBJECT"
+    COMMIT_HYGIENE_OK=0
+  fi
+  COMMIT_PROSE="$(printf '%s\n' "$COMMIT_MSG" | sed 's/`[^`]*`/ /g' | tr '[:upper:]' '[:lower:]')"
+  if [[ "$COMMIT_PROSE" =~ $FILLER_WORD_RE ]]; then
+    fail "Commit $SHORT_SHA message contains banned filler word: ${BASH_REMATCH[2]}"
+    COMMIT_HYGIENE_OK=0
+  fi
+  COMMIT_BODY="$(printf '%s\n' "$COMMIT_MSG" | sed '1d')"
+  if grep -E "$BULLET_LINE_RE" >/dev/null <<< "$COMMIT_BODY"; then
+    fail "Commit $SHORT_SHA body contains bullet list lines (use concise prose)"
     COMMIT_HYGIENE_OK=0
   fi
 done < <(git rev-list "$REV_RANGE")

@@ -221,6 +221,28 @@ assert_ok "HOME/.cargo/bin fallback invokes stub cargo" grep -Fq "clippy" "$CARG
 assert_ok "HOME/.cargo/bin fallback prepends HOME/.cargo/bin to PATH" \
   grep -Fq "|PATH=${HOME_FALLBACK}/.cargo/bin:${NO_CARGO_BIN}|" "$CARGO_LOG"
 
+# 2d. pre-merge-check.sh: commit message hygiene (filler words & bullet lists)
+r_msg="$TMP_DIR/commit-msg"
+init_repo "$r_msg"
+check_commit_msg() {
+  local label="$1" expect="$2" msg="$3"
+  git -C "$r_msg" checkout -q -B msg-case main
+  commit_file "$r_msg" "msg.txt" "$label" "$msg"
+  if [[ -z "$expect" ]]; then
+    assert_ok "$label" run_in "$r_msg" "$PRE_MERGE_SCRIPT" --base main
+  else
+    assert_fail "$label" "$expect" run_in "$r_msg" "$PRE_MERGE_SCRIPT" --base main
+  fi
+}
+
+prose_msg=$'Update parser boundary handling\n\nQuote `cleanly` in code spans while keeping robustness and cleanly_shutdown identifiers.\n\n--base flag\n-5% delta\n---\n\nSigned-off-by: Test <test@example.com>'
+check_commit_msg "pre-merge accepts prose with backticked filler and lookalikes" "" "$prose_msg"
+check_commit_msg "pre-merge rejects mixed-case filler word in subject" "banned filler word: robust" "Make parser Robust"
+check_commit_msg "pre-merge rejects filler word with punctuation boundary in body" "banned filler word: seamlessly" $'Update parser\n\nHandles input (seamlessly), with no extra pass.'
+check_commit_msg "pre-merge rejects filler word after unmatched backtick" "banned filler word: properly" $'Update parser\n\nHandle `unclosed span properly in fallback.'
+check_commit_msg "pre-merge rejects dash bullet after prose paragraph" "bullet list" $'Update parser\n\nSummary paragraph.\n\n- First item'
+check_commit_msg "pre-merge rejects indented asterisk bullet" "bullet list" $'Update parser\n\n  * Indented item'
+
 # 3. land-branch.sh invariants
 r_land="$TMP_DIR/land"
 init_repo "$r_land"
