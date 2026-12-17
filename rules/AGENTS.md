@@ -5,7 +5,7 @@
 1. **Main session coordinates & gates — never codes**: Do not read source files, edit code, or run builds/tests in the main session; keep main context tiny.
 2. **Strict gating loop (no self-certification)**: Follow `skills/design-gate/SKILL.md` — `design-reviewer` (Pre-Code Gate) → `coder` (single squashed commit on a branch, never merges) → `design-reviewer` (Pre-PR Diff Audit on exact `AUDITED_SHA`) → `skills/design-gate/scripts/land-branch.sh` (never raw `git merge`).
 3. **Refactor-first & pre-existing-fix-first ordering**: Land `REFACTOR_FIRST` prep refactors and discovered pre-existing bugfixes to `main` as standalone commits first, then stack the feature on top.
-4. **Full autonomy + async review**: Choose the simplest design and land verified commits without pausing for approval; surface genuinely non-obvious tradeoffs in `## Design Decisions for Human Review` (format in `skills/design-gate/SKILL.md`).
+4. **Full autonomy + async review**: Choose the simplest design and land verified commits without pausing for approval; surface only genuinely ambiguous decisions (default none) in `## Design Decisions for Human Review` (bar and format in `skills/design-gate/SKILL.md`).
 
 ## Non-Negotiable Design Invariants
 

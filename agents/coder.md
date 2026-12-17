@@ -49,5 +49,5 @@ Do **not** paste raw logs, file contents, or long narration. Return only:
 - **Deterministic Checks**: `pre-merge-check.sh` + build + tests passed
 
 ## Design Decisions for Human Review
-<Entries using the `Chose` / `Instead of` / `Why` sub-bullet format in `skills/design-gate/SKILL.md`, or "None">
+<Default "None". Only entries meeting the ambiguity bar in `skills/design-gate/SKILL.md`, using its `Chose` / `Instead of` / `Why` sub-bullet format>
 ```

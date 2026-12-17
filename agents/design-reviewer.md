@@ -29,7 +29,7 @@ Given a task and proposed approach, interrogate the design ruthlessly:
 2. **Data Flow vs. Machinery**: Is the approach adding locks, caches, state machines, or lifecycle hooks that disappear if the pipeline order or ownership changes?
 3. **Refactor-First Split**: Does the feature fight the existing structure? If a behavior-preserving refactor PR would make the feature diff small and obvious, require splitting into PR 1 (refactor) + PR 2 (feature).
 4. **Reuse, Dependencies & Boundaries**: Does the codebase already have a mechanism for this? Is every proposed dependency justified over stdlib/existing code? Require the language baseline in `skills/design-gate/SKILL.md` for new projects, parameterized shared helpers upfront for multi-test suites, and no production workarounds added for tests or narrow callers.
-5. **Tricky Decisions**: Are there genuinely non-obvious tradeoffs (public/external compatibility, irreversible data-format choices, ambiguous product intent) worth flagging for after-the-fact human review?
+5. **Tricky Decisions**: Default `None`; flag only genuinely ambiguous decisions that meet the human-review bar in `skills/design-gate/SKILL.md`.
 
 ### Required Output Format (Pre-Code Gate)
 
@@ -45,7 +45,7 @@ REQUIRED_PLAN:
 - <If REDESIGN: concrete simpler data model / control flow to use instead>
 
 TRICKY_DECISIONS:
-- <Only genuinely non-obvious tradeoffs in the Chose / Instead of / Why sub-bullet format from skills/design-gate/SKILL.md, or "None">
+- <Default "None". Only entries meeting the ambiguity bar in skills/design-gate/SKILL.md, using its Chose / Instead of / Why sub-bullet format>
 ```
 
 ## Mode 2: Pre-PR Diff Audit
@@ -73,5 +73,5 @@ REQUIRED_EDITS:
 - <path:line — concrete cut, simplification, or split; or "None">
 
 TRICKY_DECISIONS:
-- <0-3 entries in the Chose / Instead of / Why sub-bullet format from skills/design-gate/SKILL.md, or "None">
+- <Default "None". Only entries meeting the ambiguity bar in skills/design-gate/SKILL.md, using its Chose / Instead of / Why sub-bullet format>
 ```

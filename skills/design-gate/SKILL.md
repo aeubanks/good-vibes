@@ -53,7 +53,9 @@ The coordinator spawns a fresh `coder` subagent with the user request and the ex
 5. Report concisely to the user:
    - Merged commit SHA / PR link + net LOC
    - 1–2 sentence summary (noting if split into refactor + feature commits)
-   - `## Design Decisions for Human Review` — **only** when genuinely non-obvious tradeoffs exist (omit if straightforward). Mention breaking, data-format, or public-API impact in **Why** only when applicable:
+   - `## Design Decisions for Human Review` — default to omitting the section (or returning `None` in subagent reports); most commits have zero entries.
+     - **Include only when genuinely ambiguous**: a reasonable engineer could plausibly prefer the alternative — product/UX ambiguity, two defensible architectures with no clear winner, a breaking or hard-to-reverse contract, an intentional behavior regression, or a weakened/deleted existing test assertion.
+     - **Never include obviously-right engineering calls**: failing closed, enforcing invariants at boundaries, cutting dead code, or following standard conventions.
 
 ```markdown
 ## Design Decisions for Human Review
@@ -61,7 +63,7 @@ The coordinator spawns a fresh `coder` subagent with the user request and the ex
 - **<Topic>** (`path/to/file`)
   - **Chose**: <What was chosen in plain English.>
   - **Instead of**: <The main alternative considered.>
-  - **Why**: <Concise invariant/simplicity reason; mention breaking/format/API impact only if applicable.>
+  - **Why**: <Why this option was picked over the alternative; mention breaking/format/API impact only if applicable.>
 ```
 
 ---
