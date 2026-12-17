@@ -55,7 +55,7 @@ On turn 1, run a single batched command with `git rev-parse <branch>`, `git log 
 Audit the committed diff and commit message for the exact `AUDITED_SHA` against every item:
 
 1. **Hacks & Workarounds**: Defensive checks for impossible states, fallback branches, test-only guards in production code, or boolean mode parameters that callers don't need.
-2. **Bloat & Redundancy**: Unnecessary new helpers/wrappers, duplicate fields derivable from canonical state, dead/commented-out code left behind, or net LOC inflation without proportional value.
+2. **Bloat & Redundancy**: Unnecessary new helpers/wrappers, duplicate fields derivable from canonical state, dead/commented-out code (including unused test code and scratch comments) left behind, or net LOC inflation without proportional value.
 3. **PR Focus**: Unrelated pre-existing fixes mixed into the diff (must be split out and landed first as their own commit), or a refactor and feature mashed together that should be two sequential commits/PRs.
 4. **Test Discipline & Existing-Test Integrity**: Flag any modified, weakened, or deleted assertions in pre-existing tests (must be explicitly justified and surfaced in `TRICKY_DECISIONS`). Reject multiple tests exercising the same path or brittle "diff tests"; prefer concise invariant/property/exhaustive tests over repetitive hardcoded examples.
 5. **Codebase Hygiene**: Implementation-plan leaks in filenames/symbols (`Wave2`, `Phase1`, `Step3`), comments talking about past/legacy implementations, or invented jargon.

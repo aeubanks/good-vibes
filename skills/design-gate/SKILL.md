@@ -41,7 +41,7 @@ The coordinator spawns a fresh `coder` subagent with the user request and the ex
 ## Step 3: Pre-PR Diff Audit Loop (Coordinator ↔ `design-reviewer` ↔ `coder`)
 
 1. The coordinator reuses the active Step 1 `design-reviewer` subagent in **Mode 2: Pre-PR Diff Audit** targeting the exact `Commit SHA` / branch diff from `coder` (spawn a new one only if none is active, e.g., Commit 2 of a `REFACTOR_FIRST` split).
-2. **`REVISE`**: Coordinator sends `REQUIRED_EDITS` back to the **same** `coder` subagent. `coder` applies the cuts/simplifications, amends its single branch commit, re-runs Step 2.3 deterministic checks, and returns the new `Commit SHA`. Coordinator sends the updated SHA back to the **same** `design-reviewer` for re-audit.
+2. **`REVISE`**: Coordinator sends only `REQUIRED_EDITS` and the audited SHA back to the **same** `coder` subagent, omitting repeated Cargo, `sccache`, or check boilerplate already owned by `coder.md` and `pre-merge-check.sh`. `coder` applies the cuts/simplifications, amends its single branch commit, re-runs Step 2.3 deterministic checks, and returns the new `Commit SHA`. Coordinator sends the updated SHA back to the **same** `design-reviewer` for re-audit.
 3. **`PASS` (with `AUDITED_SHA` matching the branch's `HEAD`)**: Proceed to Step 4.
 
 ## Step 4: Land to `main` via `land-branch.sh` & Surface Tricky Decisions (Coordinator)
