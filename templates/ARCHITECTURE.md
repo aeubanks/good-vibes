@@ -2,9 +2,9 @@
 
 <!--
 Rules for this document:
-- Stay under ~150 lines.
-- Describe the mental model, canonical data ownership, and invariants — NOT a file-by-file directory tour.
-- Update this file in any PR that changes core types, ownership, or invariants.
+- Limit this doc to core types, module ownership, dependency boundaries, and cross-cutting invariants — NOT a directory tour.
+- Do NOT include private helper names, tuning constants, layout/pixel offsets, keybindings, UI copy, or per-function walkthroughs.
+- Routine feature and bugfix commits should not touch `ARCHITECTURE.md`; update it only when core types, ownership, dependency boundaries, or invariants change.
 - If a proposed feature forces an awkward exception here, treat it as a signal to redesign or refactor first.
 -->
 
