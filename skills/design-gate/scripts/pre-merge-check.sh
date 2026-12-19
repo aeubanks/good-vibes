@@ -14,40 +14,30 @@ Options:
 EOF
 }
 
+die() { echo "ERROR: $*" >&2; exit 2; }
+usage_err() { echo "ERROR: $*" >&2; usage >&2; exit 2; }
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --base)
-      if [[ $# -lt 2 || -z "$2" ]]; then
-        echo "ERROR: --base requires a ref argument." >&2
-        usage >&2
-        exit 2
-      fi
+      [[ $# -ge 2 && -n "$2" ]] || usage_err "--base requires a ref argument."
       BASE="$2"
       shift 2
       ;;
     -h|--help) usage; exit 0 ;;
-    *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
+    *) usage_err "Unknown option: $1" ;;
   esac
 done
 
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
-if [[ -z "$REPO_ROOT" ]]; then
-  echo "ERROR: Not inside a git repository." >&2
-  exit 2
-fi
+[[ -n "$REPO_ROOT" ]] || die "Not inside a git repository."
 cd "$REPO_ROOT"
 REPO_ROOT="$(pwd -P)"
 
-if ! git rev-parse --verify --quiet HEAD >/dev/null; then
-  echo "ERROR: Repository has no commits yet (unborn HEAD)." >&2
-  exit 2
-fi
+git rev-parse --verify --quiet HEAD >/dev/null || die "Repository has no commits yet (unborn HEAD)."
 
 if [[ -n "$BASE" ]]; then
-  if ! git rev-parse --verify --quiet "${BASE}^{commit}" >/dev/null; then
-    echo "ERROR: Invalid --base ref: $BASE" >&2
-    exit 2
-  fi
+  git rev-parse --verify --quiet "${BASE}^{commit}" >/dev/null || die "Invalid --base ref: $BASE"
 else
   ORIGIN_HEAD_REF="$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)"
   CANDIDATES=()
@@ -131,17 +121,24 @@ while IFS= read -r f; do
   [[ -n "$f" ]] && ADDED_FILES+=("$f")
 done < <(git diff --name-only --diff-filter=A "${DIFF_ARGS[@]}")
 
+filter_changed_files() {
+  local pattern="$1" f
+  MATCHED_FILES=()
+  for f in "${CHANGED_FILES[@]}"; do
+    if [[ -f "$f" && "$f" =~ $pattern ]]; then
+      MATCHED_FILES+=("$f")
+    fi
+  done
+}
+
 # 3. Auto-detected formatters / linters on changed files only
 if [[ ${#CHANGED_FILES[@]} -gt 0 ]]; then
   # C/C++ clang-format
   if [[ -f ".clang-format" ]] && command -v clang-format >/dev/null 2>&1; then
-    CPP_FILES=()
-    for f in "${CHANGED_FILES[@]}"; do
-      [[ -f "$f" && "$f" =~ \.(c|cc|cpp|cxx|h|hh|hpp|hxx|mm)$ ]] && CPP_FILES+=("$f")
-    done
-    if [[ ${#CPP_FILES[@]} -gt 0 ]]; then
-      if clang-format --dry-run --Werror "${CPP_FILES[@]}"; then
-        pass "clang-format (${#CPP_FILES[@]} files)"
+    filter_changed_files '\.(c|cc|cpp|cxx|h|hh|hpp|hxx|mm)$'
+    if [[ ${#MATCHED_FILES[@]} -gt 0 ]]; then
+      if clang-format --dry-run --Werror "${MATCHED_FILES[@]}"; then
+        pass "clang-format (${#MATCHED_FILES[@]} files)"
       else
         fail "clang-format violations in changed C/C++ files"
       fi
@@ -150,13 +147,10 @@ if [[ ${#CHANGED_FILES[@]} -gt 0 ]]; then
 
   # Python ruff
   if command -v ruff >/dev/null 2>&1 && { [[ -f "ruff.toml" || -f ".ruff.toml" ]] || grep -q '\[tool\.ruff' pyproject.toml 2>/dev/null; }; then
-    PY_FILES=()
-    for f in "${CHANGED_FILES[@]}"; do
-      [[ -f "$f" && "$f" =~ \.py$ ]] && PY_FILES+=("$f")
-    done
-    if [[ ${#PY_FILES[@]} -gt 0 ]]; then
-      if ruff format --check "${PY_FILES[@]}" && ruff check "${PY_FILES[@]}"; then
-        pass "ruff (${#PY_FILES[@]} files)"
+    filter_changed_files '\.py$'
+    if [[ ${#MATCHED_FILES[@]} -gt 0 ]]; then
+      if ruff format --check "${MATCHED_FILES[@]}" && ruff check "${MATCHED_FILES[@]}"; then
+        pass "ruff (${#MATCHED_FILES[@]} files)"
       else
         fail "ruff format/lint violations in changed Python files"
       fi
@@ -165,14 +159,11 @@ if [[ ${#CHANGED_FILES[@]} -gt 0 ]]; then
 
   # Go gofmt
   if [[ -f "go.mod" ]] && command -v gofmt >/dev/null 2>&1; then
-    GO_FILES=()
-    for f in "${CHANGED_FILES[@]}"; do
-      [[ -f "$f" && "$f" =~ \.go$ ]] && GO_FILES+=("$f")
-    done
-    if [[ ${#GO_FILES[@]} -gt 0 ]]; then
-      UNFMT="$(gofmt -l "${GO_FILES[@]}")"
+    filter_changed_files '\.go$'
+    if [[ ${#MATCHED_FILES[@]} -gt 0 ]]; then
+      UNFMT="$(gofmt -l "${MATCHED_FILES[@]}")"
       if [[ -z "$UNFMT" ]]; then
-        pass "gofmt (${#GO_FILES[@]} files)"
+        pass "gofmt (${#MATCHED_FILES[@]} files)"
       else
         fail "gofmt violations: $UNFMT"
       fi
@@ -336,7 +327,7 @@ while IFS= read -r sha; do
     COMMIT_HYGIENE_OK=0
   fi
   COMMIT_BODY="$(printf '%s\n' "$COMMIT_MSG" | sed '1d')"
-  if grep -E "$BULLET_LINE_RE" >/dev/null <<< "$COMMIT_BODY"; then
+  if grep -Eq "$BULLET_LINE_RE" <<< "$COMMIT_BODY"; then
     fail "Commit $SHORT_SHA body contains bullet list lines (use concise prose)"
     COMMIT_HYGIENE_OK=0
   fi
