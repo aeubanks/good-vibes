@@ -16,12 +16,11 @@ Usage: land-branch.sh <branch> --sha <audited-sha> [--base <branch>]
 Deterministically verifies and fast-forward merges <branch> into <base>:
   1. Working tree is clean
   2. <branch> HEAD matches --sha
-  3. Neither <branch> nor <base> is checked out in another worktree
-  4. Zero merge commits in <base>..<branch>
-  5. Branch is squashed to exactly 1 commit ahead of <base>
-  6. <base> is an ancestor of <branch> (strictly linear / fast-forwardable)
-  7. pre-merge-check.sh passes on detached <branch> HEAD
-  8. Fast-forward merges into <base> and deletes <branch>
+  3. Zero merge commits in <base>..<branch>
+  4. Branch is squashed to exactly 1 commit ahead of <base>
+  5. <base> is an ancestor of <branch> (strictly linear / fast-forwardable)
+  6. pre-merge-check.sh passes on detached <branch> HEAD
+  7. Fast-forward merges into <base> and deletes <branch>
 EOF
 }
 
@@ -53,7 +52,6 @@ done
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
 [[ -n "$REPO_ROOT" ]] || die "Not inside a git repository."
 cd "$REPO_ROOT"
-REPO_ROOT="$(pwd -P)"
 
 git rev-parse --verify --quiet HEAD >/dev/null || die "Repository has no commits yet (unborn HEAD)."
 
@@ -76,31 +74,6 @@ fi
 [[ -n "$BASE" ]] || die "Could not detect base branch; pass --base <branch>."
 [[ "$BRANCH" != "$BASE" ]] || die "Branch to land cannot be the base branch ($BASE)."
 
-other_worktree_for_branch() {
-  local target_ref="refs/heads/$1"
-  local cur_wt="" canon_wt="" line=""
-  while IFS= read -r line; do
-    case "$line" in
-      "worktree "*) cur_wt="${line#worktree }" ;;
-      "branch "*)
-        if [[ "${line#branch }" == "$target_ref" ]]; then
-          if [[ -d "$cur_wt" ]]; then
-            canon_wt="$(cd "$cur_wt" && pwd -P)"
-          else
-            canon_wt="$cur_wt"
-          fi
-          if [[ "$canon_wt" != "$REPO_ROOT" ]]; then
-            printf '%s\n' "$cur_wt"
-            return 0
-          fi
-        fi
-        ;;
-      "") cur_wt="" ;;
-    esac
-  done < <(git worktree list --porcelain)
-  return 1
-}
-
 # 1. Clean working tree
 [[ -z "$(git status --porcelain)" ]] || die "Working tree is not clean. Commit or stash changes before landing."
 
@@ -114,27 +87,19 @@ if [[ -z "$RESOLVED_EXPECTED" || "$BRANCH_SHA" != "$RESOLVED_EXPECTED" ]]; then
   die "'$BRANCH' is at $BRANCH_SHA, expected audited SHA $EXPECTED_SHA."
 fi
 
-# 3. Neither branch nor base is checked out in another worktree
-if BRANCH_WT="$(other_worktree_for_branch "$BRANCH")"; then
-  die "Branch '$BRANCH' is checked out in worktree $BRANCH_WT; remove or detach that worktree before landing."
-fi
-if BASE_WT="$(other_worktree_for_branch "$BASE")"; then
-  die "Base branch '$BASE' is checked out in worktree $BASE_WT; run land-branch.sh from that worktree or detach it before landing."
-fi
-
-# 4. Zero merge commits
+# 3. Zero merge commits
 MERGE_COMMITS="$(git rev-list --merges "refs/heads/${BASE}..${BRANCH_SHA}")"
 [[ -z "$MERGE_COMMITS" ]] || die "Merge commits found in ${BASE}..${BRANCH}; linear history required."
 
-# 5. Squashed to exactly 1 commit
+# 4. Squashed to exactly 1 commit
 COMMIT_COUNT="$(git rev-list --count "refs/heads/${BASE}..${BRANCH_SHA}")"
 [[ "$COMMIT_COUNT" -ne 0 ]] || die "Branch '$BRANCH' has no commits ahead of '$BASE'."
 [[ "$COMMIT_COUNT" -eq 1 ]] || die "Branch '$BRANCH' has $COMMIT_COUNT commits ahead of '$BASE'. Squash to 1 commit and re-audit before landing."
 
-# 6. Strictly fast-forwardable onto base (no diverged base)
+# 5. Strictly fast-forwardable onto base (no diverged base)
 git merge-base --is-ancestor "refs/heads/$BASE" "$BRANCH_SHA" || die "'$BASE' has moved ahead of '$BRANCH'. Rebase '$BRANCH' onto '$BASE', re-run tests, and retry."
 
-# 7. Run deterministic pre-merge checks on detached branch HEAD with EXIT restore
+# 6. Run deterministic pre-merge checks on detached branch HEAD with EXIT restore
 PREV_BRANCH="$(git symbolic-ref --quiet --short HEAD || true)"
 PREV_COMMIT="$(git rev-parse --verify HEAD)"
 
@@ -151,7 +116,7 @@ trap restore_head EXIT
 "$SCRIPT_DIR/pre-merge-check.sh" --base "refs/heads/$BASE" || die "pre-merge-check.sh failed on '$BRANCH'; aborting land."
 [[ -z "$(git status --porcelain)" ]] || die "Working tree became dirty during pre-merge-check.sh; aborting land."
 
-# 8. Fast-forward merge into base and clean up temporary branch
+# 7. Fast-forward merge into base and clean up temporary branch
 git checkout -q "$BASE"
 git merge --ff-only "$BRANCH_SHA"
 trap - EXIT

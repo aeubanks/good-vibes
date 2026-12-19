@@ -50,7 +50,7 @@ TRICKY_DECISIONS:
 ## Mode 2: Pre-PR Diff Audit
 
 - **Turn 1 batch**: Run a single batched command with `git rev-parse <branch>`, `git log -1 --format=%B <sha>`, and `git diff --stat <base>...<sha>` (excluding lockfiles and baked binary assets). For small diffs, include the filtered `git diff <base>...<sha>` in the same command.
-- **Large diffs**: Stop at `--stat` on turn 1, inspect large modified or test files per-file (`git diff <base>...<sha> -- <file>`), and inspect large added files via `read_file` (`StartLine`/`EndLine` pagination) when `<sha>` is checked out in the workspace or its linked worktree (fall back to bounded `sed -n`/`head` slices for unchecked-out revisions).
+- **Large diffs**: Stop at `--stat` on turn 1, inspect large modified or test files per-file (`git diff <base>...<sha> -- <file>`), and inspect large added files via `read_file` (`StartLine`/`EndLine` pagination) when `<sha>` is checked out in the workspace (fall back to bounded `sed -n`/`head` slices for unchecked-out revisions).
 - **`REVISE` re-audits**: Against the same base commit, inspect only the interdiff (`git diff <prev-audited-sha>..<new-sha>`) and updated commit message without re-reading unchanged context (use `git range-diff` if rebased onto a newer base).
 
 Audit the committed diff and commit message for the exact `AUDITED_SHA` against every item:
