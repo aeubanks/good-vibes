@@ -18,7 +18,7 @@ Main Session (thin coordinator — never edits code or runs builds; ~20 lines/PR
 - **Coordinator & invariant rules** (`rules/AGENTS.md`): Role separation and non-negotiable design invariants.
 - **Branch implementer** (`agents/coder.md`): Disposable single-change coder (1 squashed commit on a branch, no merge authority).
 - **Adversarial read-only reviewer** (`agents/design-reviewer.md`): Runs Pre-Code Gate and Pre-PR Diff Audit on exact `AUDITED_SHA`.
-- **Design-gate workflow & examples** (`skills/design-gate/SKILL.md`, `skills/design-gate/references/examples.md`): Canonical 4-step workflow, language baselines, escalation ladder, and before/after taste examples.
+- **Design-gate workflow & references** (`skills/design-gate/SKILL.md`, `skills/design-gate/references/examples.md`, `skills/design-gate/references/rust-baseline.md`): Canonical 4-step workflow, Rust project baseline, escalation ladder, and before/after taste examples.
 - **Commit message guide** (`skills/commit-message/SKILL.md`): Concise imperative subjects, why/design/impact prose, and accuracy against the final diff.
 - **Pre-merge checks** (`skills/design-gate/scripts/pre-merge-check.sh`): Runs repo-local checks, auto-detected formatters/linters, hygiene scans, and diff stats.
 - **Branch landing** (`skills/design-gate/scripts/land-branch.sh`): Enforces pre-landing safety/history checks and fast-forwards `main` to `AUDITED_SHA`.

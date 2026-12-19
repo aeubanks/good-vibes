@@ -27,7 +27,7 @@ If `VERDICT` is `REFACTOR_FIRST`, execute Steps 2–4 **first** for the behavior
 
 The coordinator spawns a fresh `coder` subagent with the user request and the exact `design-reviewer` verdict and `REQUIRED_PLAN`:
 - **Single sequential change on a clean working tree**: Use `Workspace="inherit"` so local build directories (such as Cargo's `target/`) stay warm.
-- **Parallel independent commits (or a dirty main working tree)**: Use `Workspace="share"` to give each `coder` an isolated linked git worktree (with its own `target/`) while sharing `.git` refs and objects. Pair with `sccache` (see Rust baseline below) to avoid cold recompiles across worktrees.
+- **Parallel independent commits (or a dirty main working tree)**: Use `Workspace="share"` to give each `coder` an isolated linked git worktree (with its own `target/`) while sharing `.git` refs and objects. Pair with `sccache` (see [rust-baseline.md](./references/rust-baseline.md)) to avoid cold recompiles across worktrees.
 
 `coder` implements the plan on a dedicated branch as a single squashed commit, runs `./scripts/pre-merge-check.sh` plus the repo's build/lint/test suite, and returns a compact report with the branch name, `Commit SHA`, diff budget, summary, and any `Design Decisions for Human Review` (see `agents/coder.md`).
 
@@ -58,40 +58,6 @@ The coordinator spawns a fresh `coder` subagent with the user request and the ex
   - **Instead of**: <The main alternative considered.>
   - **Why**: <Why this option was picked over the alternative; mention breaking/format/API impact only if applicable.>
 ```
-
----
-
-## New Rust Project Baseline
-
-When initializing a new Rust crate (or workspace, under `[workspace.lints.*]`), include these standard lints in `Cargo.toml`:
-
-```toml
-[lints.rust]
-unsafe_code = "forbid"
-unused = { level = "deny", priority = -1 }
-
-[lints.clippy]
-unwrap_used = "deny"
-expect_used = "deny"
-panic = "deny"
-todo = "deny"
-unimplemented = "deny"
-dbg_macro = "deny"
-```
-
-And add `clippy.toml` at the repo root so unit tests stay ergonomic without `#[allow(...)]` clutter:
-
-```toml
-allow-unwrap-in-tests = true
-allow-expect-in-tests = true
-allow-panic-in-tests = true
-```
-
-These `allow-*-in-tests = true` settings cover `#[cfg(test)]` modules and `#[test]` functions, not non-`#[test]` helpers in `tests/*.rs` integration test crates; prefer pattern matching, assertions, or returning `Result` in those helpers instead of `unwrap()` or `expect()`.
-
-Also ensure Cargo's dependency soak time (`[registry] global-min-publish-age = "7 days"`) is configured and never bypassed via `--config` or `CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE=0` (verified automatically by `pre-merge-check.sh`). Never silence lints with `#[allow(...)]` or `#[expect(...)]` without clear justification. For recurring repo-specific API bans (e.g., disallowing `HashMap` where determinism matters or `SystemTime::now` in favor of an injected clock), use Clippy's built-in `disallowed-methods` / `disallowed-types` entries in `clippy.toml` with a `reason` pointing to the preferred replacement.
-
-For shared compilation caching across linked worktrees, use `sccache >= 0.21.0` with `[build] rustc-wrapper = "sccache"` in `~/.cargo/config.toml` and keep Cargo's default incremental compilation enabled. Invoke Cargo with `SCCACHE_BASEDIRS="$(git rev-parse --show-toplevel)"` (must be the worktree root itself, never a parent directory like `/tmp`) and `SCCACHE_ALLOW_INCREMENTAL=cache`; `pre-merge-check.sh` exports both defaults automatically.
 
 ---
 

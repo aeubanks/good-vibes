@@ -28,7 +28,7 @@ Given a task and proposed approach, interrogate the design ruthlessly:
 1. **Data Model, Visibility & Invariants**: Does this add a flag, sentinel/dummy value, redundant derived field, fallback path, or post-hoc repair pass? Require private fields and `pub(crate)` visibility by default, smart constructors, pure-core splits, and exhaustive `match` on closed internal enums (no wildcard `_` fallbacks) so invalid states and unhandled variants fail at compile time.
 2. **Data Flow vs. Machinery**: Is the approach adding locks, caches, state machines, or lifecycle hooks that disappear if the pipeline order or ownership changes?
 3. **Refactor-First Split**: Does the feature fight the existing structure? If a behavior-preserving refactor PR would make the feature diff small and obvious, require splitting into PR 1 (refactor) + PR 2 (feature).
-4. **Reuse, Dependencies & Boundaries**: Does the codebase already have a mechanism for this? Is every proposed dependency justified over stdlib/existing code? Require the language baseline in `skills/design-gate/SKILL.md` for new projects, parameterized shared helpers upfront for multi-test suites, and no production workarounds added for tests or narrow callers.
+4. **Reuse, Dependencies & Boundaries**: Does the codebase already have a mechanism for this? Is every proposed dependency justified over stdlib/existing code? Require `skills/design-gate/references/rust-baseline.md` for new Rust projects, parameterized shared helpers upfront for multi-test suites, and no production workarounds added for tests or narrow callers.
 
 ### Required Output Format (Pre-Code Gate)
 
@@ -62,7 +62,7 @@ Audit the committed diff and commit message for the exact `AUDITED_SHA` against 
 5. **Codebase Hygiene**: Implementation-plan leaks in filenames/symbols (`Wave2`, `Phase1`, `Step3`), comments talking about past/legacy implementations, or invented jargon.
 6. **Architecture Sync**: Require `REVISE` when a commit violates the `ARCHITECTURE.md` scope rules in `rules/AGENTS.md` (missing an update on boundary/invariant changes, churning it on routine feature/bugfix work, or adding implementation trivia).
 7. **Commit Message**: Verify `git log -1 --format=%B <sha>` against `skills/commit-message/SKILL.md` (accuracy vs. final diff, concise prose body on non-trivial changes, repo subject style, no bullet-wall dumps or review-round narration).
-8. **Dependencies & Language Baseline**: Verify any newly added dependency is justified over stdlib/existing code, confirm the language baseline in `skills/design-gate/SKILL.md` for new projects, and flag unjustified lint suppressions (`#[allow(...)]` / `#[expect(...)]`).
+8. **Dependencies & Language Baseline**: Verify any newly added dependency is justified over stdlib/existing code, confirm `skills/design-gate/references/rust-baseline.md` for new Rust projects, and flag unjustified lint suppressions (`#[allow(...)]` / `#[expect(...)]`).
 
 ### Required Output Format (Pre-PR Diff Audit)
 

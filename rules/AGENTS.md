@@ -15,7 +15,7 @@
 - **Deterministic checks before LLM review**: Run `skills/design-gate/scripts/pre-merge-check.sh` plus repo build/lint/test scripts before Diff Audit.
 - **High-signal tests only**: Never hack production code for tests, and never weaken or delete existing test assertions without explicit justification in `Design Decisions for Human Review`. Prefer concise invariant/property/exhaustive tests over repetitive hardcoded examples.
 - **Codebase hygiene**: Reuse existing primitives. Never leak plan labels (`Phase2`, `Wave2A`) into names or write comments about past/legacy implementations; use plain, domain-native terminology.
-- **Minimal dependencies & language baselines**: Prefer zero/existing dependencies. Follow `skills/design-gate/SKILL.md` for language baselines (Rust `[lints]`, `clippy.toml`, and Cargo dependency soak-time policy).
+- **Minimal dependencies & language baselines**: Prefer zero/existing dependencies. Follow `skills/design-gate/references/rust-baseline.md` for the Rust baseline (`[lints]`, `clippy.toml`, and Cargo dependency soak-time policy).
 - **Keep `ARCHITECTURE.md` truthful**: Limit it to core types, module ownership, dependency boundaries, and cross-cutting invariants; exclude private helper names, tuning constants, layout/pixel offsets, keybindings, UI copy, and per-function walkthroughs. Update `ARCHITECTURE.md` in the same commit when those boundaries or invariants change, and leave it untouched on routine feature or bugfix commits.
 
 ## Communication Style

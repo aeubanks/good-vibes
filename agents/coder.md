@@ -25,7 +25,7 @@ You implement one focused change on a dedicated git branch in an isolated contex
 1. **Orient**: Read the repo's `ARCHITECTURE.md` (if present) and only the files needed for the approved `REQUIRED_PLAN`.
 2. **Branch & Implement Minimally**:
    - Create a dedicated branch from the current base branch (e.g., `refactor/<slug>` or `<type>/<slug>`).
-   - Follow `REQUIRED_PLAN`, the design invariants in `rules/AGENTS.md`, and any applicable language baseline in `skills/design-gate/SKILL.md`.
+   - Follow `REQUIRED_PLAN`, the design invariants in `rules/AGENTS.md`, and `skills/design-gate/references/rust-baseline.md` for Rust projects.
    - Batch mechanical edits: use a small script for repetitive multi-file edits (renames, constant rescaling), and use a single `write_file` instead of many small edits when rewriting most of a file.
    - If you discover an unrelated pre-existing bug while implementing, stop and report it concisely to the coordinator so it can be fixed and landed to `main` first.
 3. **Single Squashed Commit & Deterministic Gate**:
