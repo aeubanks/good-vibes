@@ -1,4 +1,4 @@
-# Architecture & Mental Model
+# Architecture
 
 <!--
 Rules for this document:
@@ -8,7 +8,7 @@ Rules for this document:
 - If a proposed feature forces an awkward exception here, treat it as a signal to redesign or refactor first.
 -->
 
-## Mental Model
+## Overview
 
 <1 short paragraph explaining what the system fundamentally transforms or manages, and the core pipeline/lifecycle.>
 

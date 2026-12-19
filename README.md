@@ -23,7 +23,7 @@ Main Session (thin coordinator — never edits code or runs builds; ~20 lines/PR
 - **Pre-merge checks** (`skills/design-gate/scripts/pre-merge-check.sh`): Runs repo-local checks, auto-detected formatters/linters, hygiene scans, and diff stats.
 - **Branch landing** (`skills/design-gate/scripts/land-branch.sh`): Enforces pre-landing safety/history checks and fast-forwards `main` to `AUDITED_SHA`.
 - **Installer** (`scripts/install.sh`): Symlinks the global Antigravity plugin or per-repo skills, and optionally scaffolds `ARCHITECTURE.md` and installs a git `pre-push` hook.
-- **Architecture template** (`templates/ARCHITECTURE.md`): Mental model template scoped to core types, ownership, dependency boundaries, and invariants.
+- **Architecture template** (`templates/ARCHITECTURE.md`): Template scoped to core types, ownership, dependency boundaries, and invariants.
 
 ## Install
 
