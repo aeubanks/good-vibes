@@ -29,7 +29,6 @@ Given a task and proposed approach, interrogate the design ruthlessly:
 2. **Data Flow vs. Machinery**: Is the approach adding locks, caches, state machines, or lifecycle hooks that disappear if the pipeline order or ownership changes?
 3. **Refactor-First Split**: Does the feature fight the existing structure? If a behavior-preserving refactor PR would make the feature diff small and obvious, require splitting into PR 1 (refactor) + PR 2 (feature).
 4. **Reuse, Dependencies & Boundaries**: Does the codebase already have a mechanism for this? Is every proposed dependency justified over stdlib/existing code? Require the language baseline in `skills/design-gate/SKILL.md` for new projects, parameterized shared helpers upfront for multi-test suites, and no production workarounds added for tests or narrow callers.
-5. **Tricky Decisions**: Default `None`; flag only genuinely ambiguous decisions that meet the human-review bar in `skills/design-gate/SKILL.md`.
 
 ### Required Output Format (Pre-Code Gate)
 
@@ -50,7 +49,9 @@ TRICKY_DECISIONS:
 
 ## Mode 2: Pre-PR Diff Audit
 
-On turn 1, run a single batched command with `git rev-parse <branch>`, `git log -1 --format=%B <sha>`, and `git diff --stat <base>...<sha>` (excluding lockfiles and baked binary assets from `git diff`). For small diffs, include the filtered `git diff <base>...<sha>` in that same command; whenever the diff is large (including large added, modified, or test files), stop at `--stat` on turn 1, inspect large production or test diffs per-file (`git diff <base>...<sha> -- <file>`), and inspect large added files via `read_file` (with `StartLine`/`EndLine` pagination) only when `<sha>` is checked out in the workspace or at its linked worktree path (falling back to bounded `sed -n`/`head` slices for unchecked-out revisions). On `REVISE` re-audits against the same base commit, inspect only the interdiff (`git diff <prev-audited-sha>..<new-sha>`) and updated commit message (use `git range-diff` if rebased onto a newer base) without re-reading unchanged context.
+- **Turn 1 batch**: Run a single batched command with `git rev-parse <branch>`, `git log -1 --format=%B <sha>`, and `git diff --stat <base>...<sha>` (excluding lockfiles and baked binary assets). For small diffs, include the filtered `git diff <base>...<sha>` in the same command.
+- **Large diffs**: Stop at `--stat` on turn 1, inspect large modified or test files per-file (`git diff <base>...<sha> -- <file>`), and inspect large added files via `read_file` (`StartLine`/`EndLine` pagination) when `<sha>` is checked out in the workspace or its linked worktree (fall back to bounded `sed -n`/`head` slices for unchecked-out revisions).
+- **`REVISE` re-audits**: Against the same base commit, inspect only the interdiff (`git diff <prev-audited-sha>..<new-sha>`) and updated commit message without re-reading unchanged context (use `git range-diff` if rebased onto a newer base).
 
 Audit the committed diff and commit message for the exact `AUDITED_SHA` against every item:
 
@@ -59,7 +60,7 @@ Audit the committed diff and commit message for the exact `AUDITED_SHA` against 
 3. **PR Focus**: Unrelated pre-existing fixes mixed into the diff (must be split out and landed first as their own commit), or a refactor and feature mashed together that should be two sequential commits/PRs.
 4. **Test Discipline & Existing-Test Integrity**: Flag any modified, weakened, or deleted assertions in pre-existing tests (must be explicitly justified and surfaced in `TRICKY_DECISIONS`). Reject multiple tests exercising the same path or brittle "diff tests"; prefer concise invariant/property/exhaustive tests over repetitive hardcoded examples.
 5. **Codebase Hygiene**: Implementation-plan leaks in filenames/symbols (`Wave2`, `Phase1`, `Step3`), comments talking about past/legacy implementations, or invented jargon.
-6. **Architecture Sync**: Require `REVISE` when core types, module ownership, dependency boundaries, or cross-cutting invariants change without updating `ARCHITECTURE.md` (when present), or when a commit churns `ARCHITECTURE.md` on routine feature/bugfix work or adds implementation trivia (private helper names, tuning constants, layout/pixel offsets, keybindings, UI copy, or per-function walkthroughs).
+6. **Architecture Sync**: Require `REVISE` when a commit violates the `ARCHITECTURE.md` scope rules in `rules/AGENTS.md` (missing an update on boundary/invariant changes, churning it on routine feature/bugfix work, or adding implementation trivia).
 7. **Commit Message**: Verify `git log -1 --format=%B <sha>` against `skills/commit-message/SKILL.md` (accuracy vs. final diff, concise prose body on non-trivial changes, repo subject style, no bullet-wall dumps or review-round narration).
 8. **Dependencies & Language Baseline**: Verify any newly added dependency is justified over stdlib/existing code, confirm the language baseline in `skills/design-gate/SKILL.md` for new projects, and flag unjustified lint suppressions (`#[allow(...)]` / `#[expect(...)]`).
 

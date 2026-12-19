@@ -22,7 +22,7 @@ Write commit messages for a human reading `git log` six months later. Optimize f
 3. **Zero LLM slop**:
    - No file-by-file or function-by-function bullet walls restating the diff.
    - No filler adjectives (`cleanly`, `robust`, `comprehensive`, `seamlessly`, `properly`).
-   - Never narrate review/iteration history (`Address review feedback`, `Apply REVISE edits`, `Fix clippy warnings`). Every commit should read as if written cleanly on the first try.
+   - Never narrate review/iteration history (`Address review feedback`, `Apply REVISE edits`, `Fix clippy warnings`). Every commit should read as if written on the first try.
 4. **Factual accuracy after revisions**: Whenever you amend or update a commit, re-read the entire commit message against the final `git diff` and fix any claim, symbol name, or number that no longer matches.
 
 ## Examples

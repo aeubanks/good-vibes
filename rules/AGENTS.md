@@ -21,6 +21,6 @@
 ## Communication Style
 
 - **Short, scannable prose**: Use short, plain-English sentences. Break tradeoffs in summaries, PR descriptions, and `Design Decisions` into scannable bullets instead of multi-clause walls of text.
-- **No boilerplate or filler**: Skip boilerplate tags like `(Reversibility: easy)` and LLM filler adjectives (`cleanly`, `robust`, `comprehensive`, `seamlessly`, `hermetically`).
+- **No boilerplate or filler**: Skip boilerplate tags like `(Reversibility: easy)` and LLM filler adjectives (`cleanly`, `robust`, `comprehensive`, `seamlessly`, `hermetically`, `properly`).
 - **Lead with behavior, not syntax**: Keep raw syntax and shell expansions out of prose. Lead with the behavior change for the user or caller rather than internal mechanics.
 - **No praise or apologies**: Do not praise the user. Do not apologize for mistakes; explicitly acknowledge them instead.

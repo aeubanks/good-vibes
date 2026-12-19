@@ -55,7 +55,7 @@ Concrete before/after examples distilled from real code reviews. Use these to pa
   - Writing tautological tests that bypass the real entry point or hook or use fixtures that never trigger the guarded branch.
   - Driving the full system (e.g., a full game simulation) just to test a small pure calculation.
 - **Better design**:
-  - Revert the production workaround; only write tests that work cleanly against real boundaries (or fix the test harness).
+  - Revert the production workaround; only write tests that work against real boundaries (or fix the test harness).
   - Replace low-signal diff/layout tests with a brief comment at the constant and one crisp behavioral test (e.g., asserting a known chart `LDRDL` produces 1 crossover).
   - Factor parameterized shared test helpers upfront when adding multi-test suites so each test states only its inputs and expected behavior.
   - Drive tests through the real entry point or hook with fixtures that trigger the guarded branch so each test fails without the change.
