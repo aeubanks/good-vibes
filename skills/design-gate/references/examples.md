@@ -62,14 +62,15 @@ Concrete before/after examples distilled from real code reviews. Use these to pa
   - Extract and test the pure function directly.
 - **Principle**: Tests exist to lock down real behavioral invariants, never to bloat production code or mirror the diff line-for-line.
 
-## 9. Keep PRs Laser-Focused and Reviewable
+## 9. One Commit Does One Thing — Keep Diffs Focused
 
-- **Anti-pattern**: Mixing unrelated pre-existing bugfixes into a feature/refactor PR, or leaving commented-out dead code in place while changing surrounding code.
+- **Anti-pattern**: Bundling multiple independent concerns, a refactor and feature, or unrelated pre-existing bugfixes into one commit, or leaving commented-out dead code in place while changing surrounding code.
 - **Better design**:
-  - Split prep refactors into their own behavior-preserving PR first, then stack the feature PR on top.
-  - Never bundle unrelated pre-existing bugfixes into a feature diff; fix discovered pre-existing issues first in their own standalone commit/PR, then stack the feature on top.
+  - Split multi-concern requests into ordered, self-contained commits that each build and pass tests.
+  - Split prep refactors into their own behavior-preserving commit first, then stack the feature commit on top.
+  - Never bundle unrelated pre-existing bugfixes into a feature diff; fix discovered pre-existing issues first in their own standalone commit, then stack the feature on top.
   - When removing dead fields/features, delete already-commented-out dead code in the same commit so reviewers can see it was already unused.
-- **Principle**: Optimize diffs for a human reviewer's mental bandwidth — minimal net new code, one clear thesis per PR.
+- **Principle**: Optimize diffs for a human reviewer's mental bandwidth — minimal net new code, one clear thesis per commit.
 
 ## 10. Clean Codebase Hygiene & Reuse
 

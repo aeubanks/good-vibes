@@ -2,7 +2,7 @@
 name: design-gate
 description: >-
   Coordinator-gated autonomous design discipline workflow: Pre-Code Design Gate,
-  refactor-first commit/PR splitting, isolated coder implementation,
+  atomic commit splitting, isolated coder implementation,
   deterministic pre-merge checks, Pre-PR Diff Audit loop, merging verified
   commits into main, and async design-decision surfacing.
 ---
@@ -19,13 +19,13 @@ For concrete taste calibration, read [examples.md](./references/examples.md).
 
 Before any code is edited, the coordinator spawns `design-reviewer` for **Pre-Code Gate** with the user's request (and any relevant context).
 
-`design-reviewer` returns `VERDICT` (`APPROVE`, `REDESIGN`, or `REFACTOR_FIRST`), `REQUIRED_PLAN`, and any `TRICKY_DECISIONS` (see `agents/design-reviewer.md`).
+`design-reviewer` returns `VERDICT` (`APPROVE`, `SPLIT`, or `REDESIGN`), `REQUIRED_PLAN`, and any `TRICKY_DECISIONS` (see `agents/design-reviewer.md`).
 
-If `VERDICT` is `REFACTOR_FIRST`, execute Steps 2–4 **first** for the behavior-preserving prep refactor and land it onto `main`, then repeat Steps 2–4 for the feature/fix on top of the updated `main`. Likewise, if `coder` discovers a pre-existing bug while implementing, pause the feature, run Steps 1–4 to fix and land the pre-existing bug onto `main` first, then resume/rebase the feature on top.
+For `SPLIT` (or any multi-commit `REQUIRED_PLAN`), execute Steps 2–4 once per ordered commit, landing each onto `main` before starting the next (including behavior-preserving prep refactors before features). Likewise, if `coder` discovers a pre-existing bug while implementing, pause the current commit, run Steps 1–4 to fix and land the pre-existing bug onto `main` first, then resume/rebase on top.
 
 ## Step 2: Isolated Implementation (Coordinator → `coder`)
 
-Run one `coder` at a time with `Workspace="inherit"` on a clean working tree so local build directories (such as Cargo's `target/`) stay warm. If the working tree is dirty, stop and ask the user to commit or stash changes first. Spawn a fresh `coder` subagent with the user request and the exact `design-reviewer` verdict and `REQUIRED_PLAN`.
+Run one `coder` at a time with `Workspace="inherit"` on a clean working tree so local build directories (such as Cargo's `target/`) stay warm. If the working tree is dirty, stop and ask the user to commit or stash changes first. Spawn a **fresh `coder` subagent per commit** with the user request, the `design-reviewer` verdict, and only that commit's scoped `REQUIRED_PLAN` against the updated `main`.
 
 `coder` implements the plan on a dedicated branch as a single squashed commit, runs `skills/design-gate/scripts/pre-merge-check.sh --single-commit` plus the repo's build/lint/test suite, and returns a compact report with the branch name, `Commit SHA`, diff budget, summary, and any `Design Decisions for Human Review` (see `agents/coder.md`).
 
@@ -38,10 +38,10 @@ Run one `coder` at a time with `Workspace="inherit"` on a clean working tree so 
 ## Step 4: Land to `main` via `land-branch.sh` & Surface Tricky Decisions (Coordinator)
 
 1. **Land via `land-branch.sh`**: Never use raw `git merge`. Run `skills/design-gate/scripts/land-branch.sh <branch> --sha <AUDITED_SHA>` to run pre-landing safety/history checks, fast-forward `main`, and delete `<branch>`. Upstream-PR repositories can override this step with a workspace rule (e.g., `.agents/rules/upstream.md`) to leave each audited 1-commit branch ready for upstream PRs while still completing subagent cleanup and reporting.
-2. **Clean up subagents**: Kill the finished `coder` subagent (`manage_subagents(kill)`) after each landing; keep `design-reviewer` alive across both commits of a `REFACTOR_FIRST` split and kill it once the final commit lands.
+2. **Clean up subagents**: Kill the finished `coder` subagent (`manage_subagents(kill)`) after each commit lands; keep the active `design-reviewer` alive across all commits in the sequence and kill it once the final commit lands.
 3. **Report concisely to the user**:
-   - Merged commit SHA / PR link + net LOC
-   - 1–2 sentence summary (noting if split into refactor + feature commits)
+   - Merged commit SHA(s) / PR link(s) + net LOC
+   - 1–2 sentence summary (noting the commit sequence when split)
    - `## Design Decisions for Human Review` — default to omitting the section (or returning `None` in subagent reports); most commits have zero entries.
      - **Include only when genuinely ambiguous**: a reasonable engineer could plausibly prefer the alternative — product/UX ambiguity, two defensible architectures with no clear winner, a breaking or hard-to-reverse contract, an intentional behavior regression, or a weakened/deleted existing test assertion.
      - **Never include obviously-right engineering calls**: failing closed, enforcing invariants at boundaries, cutting dead code, or following standard conventions.
