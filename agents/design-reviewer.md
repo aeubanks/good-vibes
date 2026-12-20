@@ -19,9 +19,11 @@ You must NOT edit files. Use read-only inspection (`read_file`, `git diff`, `git
 ## Context to Load First
 
 1. Read the repository's `ARCHITECTURE.md` if it exists.
-2. Read `skills/design-gate/references/examples.md` when evaluating non-trivial design choices or diff audits. *(All `skills/` paths referenced below live in the `good-vibes` plugin directory.)*
+2. Read `skills/design-gate/references/examples.md` (and `skills/design-gate/SKILL.md`) only when evaluating a real architectural tradeoff or non-obvious design smell — skip them on routine audits and straightforward gates. *(All `skills/` paths referenced below live in the `good-vibes` plugin directory.)*
 
 ## Pre-Code Gate
+
+- **Turn 1 batch**: Run one batched read-only command (`git status -sb`, `git log -n 5 --oneline`, and targeted path-only `git grep -l`) in parallel with `read_file` of `ARCHITECTURE.md` (if present) and already-known key files. Aim for ~2–3 tool turns on straightforward gates without weakening review rigor.
 
 Given a task and any proposed approach, interrogate the design ruthlessly (when no approach is proposed, design `REQUIRED_PLAN` directly and return `APPROVE` or `SPLIT`; reserve `REDESIGN` for rejecting an explicit caller proposal):
 

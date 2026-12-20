@@ -11,6 +11,8 @@ description: >-
 
 The **main coordinator** owns the review loop and merges verified commits into `main`. **`coder`** implements on a branch and never merges on its own. **`design-reviewer`** is read-only and gates non-trivial changes before code and every commit before merge.
 
+Avoid extra coordinator housekeeping turns: skip progress checklists (such as `update_steps`) on single-commit tasks, and reserve them for multi-commit `SPLIT` sequences.
+
 For concrete taste calibration, read [examples.md](./references/examples.md).
 
 ---
