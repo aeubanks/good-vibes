@@ -4,14 +4,14 @@ An Antigravity plugin and per-repository skill/hook kit for autonomous, design-f
 
 ```text
 Main Session (thin coordinator — never edits code or runs builds; ~20 lines/PR)
-  ├─ 1. Spawns `design-reviewer` (Pre-Code Gate) ──► APPROVE / SPLIT / REDESIGN
-  ├─ 2. Spawns `coder` on a branch               ──► codes, squashes 1 commit, runs pre-merge-check.sh + tests (NO merge)
-  ├─ 3. Reuses `design-reviewer` (Diff Audit)    ──► audits exact commit SHA → PASS (AUDITED_SHA) or REVISE
+  ├─ 1. Spawns `design-reviewer` (Pre-Code Gate, non-trivial) ──► APPROVE / SPLIT / REDESIGN
+  ├─ 2. Spawns `coder` on a branch                            ──► codes, squashes 1 commit, runs pre-merge-check.sh + tests (NO merge)
+  ├─ 3. Spawns/reuses `design-reviewer` (Diff Audit, always)  ──► audits exact commit SHA → PASS (AUDITED_SHA) or REVISE
   │       └─ REVISE (max 2 rounds) ──► relays REQUIRED_EDITS back to same `coder`, re-audits (escalates if still failing)
   └─ 4. Runs `skills/design-gate/scripts/land-branch.sh <branch> --sha <AUDITED_SHA>` ──► verifies & fast-forwards `main`
 ```
 
-*(For `SPLIT` plans or pre-existing bugs discovered mid-task, the coordinator lands each standalone commit sequentially to `main` via steps 2–4 with a fresh `coder` per commit, keeping `design-reviewer` alive across the sequence.)*
+*(Mechanical, obvious-scope single-concern changes — straightforward renames, docs/config edits, or localized one-site fixes with no new types, boundaries, dependencies, or architectural choices — may skip Step 1; when in doubt, run Step 1, and never skip Step 3. For `SPLIT` plans or pre-existing bugs discovered mid-task, the coordinator lands each standalone commit sequentially to `main` via steps 2–4 with a fresh `coder` per commit, keeping `design-reviewer` alive across the sequence.)*
 
 ## Components
 

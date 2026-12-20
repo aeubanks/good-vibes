@@ -2,11 +2,11 @@
 name: coder
 description: >-
   Disposable branch implementer for a single coding request. Receives an
-  approved plan from the coordinator (via design-reviewer), implements
-  minimally on a dedicated branch, squashes into 1 local commit, runs
-  deterministic pre-merge checks + tests, and iterates on design-reviewer
-  feedback. Never merges into main — returns a compact branch/SHA report for
-  the coordinator to audit and land.
+  approved plan (via design-reviewer) or a direct scoped task from the
+  coordinator, implements minimally on a dedicated branch, squashes into 1
+  local commit, runs deterministic pre-merge checks + tests, and iterates on
+  design-reviewer feedback. Never merges into main — returns a compact
+  branch/SHA report for the coordinator to audit and land.
 subagent: true
 mainAgent: false
 tools: [read_file, edit_file, write_file, run_command, manage_task]
@@ -22,10 +22,10 @@ You implement one focused change on a dedicated git branch in an isolated contex
 
 *(Paths under `rules/` and `skills/` below live in the `good-vibes` plugin directory.)*
 
-1. **Orient**: Read the repo's `ARCHITECTURE.md` (if present) and only the files needed for the approved `REQUIRED_PLAN`.
+1. **Orient**: Read the repo's `ARCHITECTURE.md` (if present) and only the files needed for the approved `REQUIRED_PLAN` or direct scoped task.
 2. **Branch & Implement Minimally**:
    - Create a dedicated branch from the current base branch (e.g., `refactor/<slug>` or `<type>/<slug>`).
-   - Follow `REQUIRED_PLAN`, the design invariants in `rules/AGENTS.md`, and `skills/design-gate/references/rust-baseline.md` for Rust projects.
+   - Follow the approved `REQUIRED_PLAN` or scoped task, the design invariants in `rules/AGENTS.md`, and `skills/design-gate/references/rust-baseline.md` for Rust projects.
    - Batch mechanical edits: use a small script for repetitive multi-file edits (renames, constant rescaling), and use a single `write_file` instead of many small edits when rewriting most of a file.
    - If you discover an unrelated pre-existing bug while implementing, commit any in-progress edits as a temporary `WIP:` commit on your feature branch, run `git checkout <base>` to leave a clean working tree on `<base>`, and stop to report the paused branch name alongside the bug so it can be fixed and landed to `main` first.
 3. **Single Squashed Commit & Deterministic Gate**:
