@@ -20,7 +20,7 @@ You implement one focused change on a dedicated git branch in an isolated contex
 
 ## Execution Loop
 
-*(Paths under `rules/` and `skills/` below live in the `design-discipline` plugin directory.)*
+*(Paths under `rules/` and `skills/` below live in the `good-vibes` plugin directory.)*
 
 1. **Orient**: Read the repo's `ARCHITECTURE.md` (if present) and only the files needed for the approved `REQUIRED_PLAN`.
 2. **Branch & Implement Minimally**:

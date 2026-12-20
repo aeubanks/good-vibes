@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hermetic deterministic checks for design-discipline scripts.
+# Hermetic deterministic checks for good-vibes scripts.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -325,7 +325,7 @@ assert_ok "linked worktree hook installed in shared hooks dir" test -x "$r_wt_ma
 assert_eq "linked worktree links skills in worktree" "$ROOT_DIR/skills/design-gate" "$(readlink "$r_wt_linked/.agents/skills/design-gate" 2>/dev/null || true)"
 
 assert_ok "install.sh antigravity links under isolated HOME" "$INSTALL_SCRIPT" antigravity
-assert_eq "antigravity plugin symlink points to repo root" "$ROOT_DIR" "$(readlink "$HOME/.gemini/config/plugins/design-discipline" 2>/dev/null || true)"
+assert_eq "antigravity plugin symlink points to repo root" "$ROOT_DIR" "$(readlink "$HOME/.gemini/config/plugins/good-vibes" 2>/dev/null || true)"
 
 if [[ $FAIL_COUNT -gt 0 ]]; then
   echo "=== .design-checks.sh FAILED (passed=$PASS_COUNT, failed=$FAIL_COUNT) ===" >&2

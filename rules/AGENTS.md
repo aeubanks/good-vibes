@@ -1,4 +1,4 @@
-# Design Discipline Rules
+# Good Vibes Rules
 
 ## Role Separation & Coordinator-Gated Workflow
 

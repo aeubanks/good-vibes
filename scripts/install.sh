@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Installer for design-discipline (Antigravity global plugin and per-repo setup).
+# Installer for good-vibes (Antigravity global plugin and per-repo setup).
 # Keeps this directory as the single canonical source of truth.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-PLUGIN_NAME="design-discipline"
+PLUGIN_NAME="good-vibes"
 PRE_MERGE_SCRIPT="$ROOT_DIR/skills/design-gate/scripts/pre-merge-check.sh"
 
 usage() {
@@ -13,7 +13,7 @@ Usage: install.sh <target> [options]
 
 Targets:
   antigravity [--force]
-      Link global Antigravity plugin (~/.gemini/config/plugins/design-discipline)
+      Link global Antigravity plugin (~/.gemini/config/plugins/good-vibes)
   repo <path> [--arch] [--hook] [--force]
       Link skills into <path>/.agents/skills/, optionally scaffold ARCHITECTURE.md
       (--arch) and install a git pre-push hook calling pre-merge-check.sh (--hook)

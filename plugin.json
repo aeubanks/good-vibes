@@ -1,6 +1,6 @@
 {
-  "name": "design-discipline",
-  "displayName": "Design Discipline",
+  "name": "good-vibes",
+  "displayName": "Good Vibes",
   "description": "Autonomous design-first coding framework: pre-code design gate, refactor-first PR splitting, deterministic pre-merge checks, minimal LOC diff audit, and async design-decision surfacing.",
   "version": "1.0.0",
   "suggestedPrompts": [

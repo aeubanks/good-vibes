@@ -19,7 +19,7 @@ You must NOT edit files. Use read-only inspection (`read_file`, `git diff`, `git
 ## Context to Load First
 
 1. Read the repository's `ARCHITECTURE.md` if it exists.
-2. Read `skills/design-gate/references/examples.md` when evaluating non-trivial design choices or diff audits. *(All `skills/` paths referenced below live in the `design-discipline` plugin directory.)*
+2. Read `skills/design-gate/references/examples.md` when evaluating non-trivial design choices or diff audits. *(All `skills/` paths referenced below live in the `good-vibes` plugin directory.)*
 
 ## Pre-Code Gate
 

@@ -1,4 +1,4 @@
-# Design Discipline
+# Good Vibes
 
 An Antigravity plugin and per-repository skill/hook kit for autonomous, design-first coding built around a **coordinator-gated** architecture so coding agents can never self-certify or skip design review:
 
