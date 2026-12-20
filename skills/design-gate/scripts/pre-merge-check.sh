@@ -4,13 +4,15 @@
 set -euo pipefail
 
 BASE=""
+SINGLE_COMMIT=0
 
 usage() {
   cat <<'EOF'
-Usage: pre-merge-check.sh [--base <ref>]
+Usage: pre-merge-check.sh [--base <ref>] [--single-commit]
 
 Options:
-  --base <ref>   Compare against <ref>...HEAD (auto-detected if omitted)
+  --base <ref>      Compare against <ref>...HEAD (auto-detected if omitted)
+  --single-commit   Require exactly 1 commit ahead of base
 EOF
 }
 
@@ -23,6 +25,10 @@ while [[ $# -gt 0 ]]; do
       [[ $# -ge 2 && -n "$2" ]] || usage_err "--base requires a ref argument."
       BASE="$2"
       shift 2
+      ;;
+    --single-commit)
+      SINGLE_COMMIT=1
+      shift
       ;;
     -h|--help) usage; exit 0 ;;
     *) usage_err "Unknown option: $1" ;;
@@ -82,6 +88,15 @@ else
 fi
 
 echo "=== Deterministic Pre-Merge Check ($RANGE_LABEL) ==="
+
+# 0. Clean working tree (unstaged tracked edits or staged-but-uncommitted files)
+DIRTY_STATUS="$(git status --porcelain --untracked-files=no)"
+if [[ -n "$DIRTY_STATUS" ]]; then
+  fail "Working tree has uncommitted changes to tracked files (commit or stash before running)"
+  printf '%s\n' "$DIRTY_STATUS" >&2
+else
+  pass "Working tree clean (no uncommitted tracked changes)"
+fi
 
 # 1. Repo-specific deterministic check script (first match only, recursion-guarded)
 if [[ "${DESIGN_PRE_MERGE_ACTIVE:-0}" != "1" ]]; then
@@ -287,12 +302,25 @@ if [[ ${#ADDED_FILES[@]} -gt 0 ]]; then
   fi
 fi
 
-# 4b. Linear history & commit message hygiene across all commits in range
+# 4b. Linear history, commit count, & commit message hygiene across all commits in range
 MERGE_COMMITS="$(git rev-list --merges "$REV_RANGE")"
 if [[ -n "$MERGE_COMMITS" ]]; then
   fail "Merge commit(s) detected in ${REV_RANGE} (linear history required)"
 else
   pass "Linear history (no merge commits)"
+fi
+
+if [[ $SINGLE_COMMIT -eq 1 ]]; then
+  if [[ -z "$BASE" ]]; then
+    fail "--single-commit requires a resolved base ref (pass --base <ref>)"
+  else
+    AHEAD_COUNT="$(git rev-list --count "${BASE}..HEAD")"
+    if [[ "$AHEAD_COUNT" -ne 1 ]]; then
+      fail "Expected exactly 1 commit ahead of ${BASE}, found ${AHEAD_COUNT} (squash or commit first)"
+    else
+      pass "Single commit ahead of ${BASE}"
+    fi
+  fi
 fi
 
 TEMP_SUBJECT_RE='^(fixup!|squash!|[Ww][Ii][Pp]([^A-Za-z0-9_]|$))'

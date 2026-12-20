@@ -230,6 +230,36 @@ check_commit_msg "pre-merge rejects filler word after unmatched backtick" "banne
 check_commit_msg "pre-merge rejects dash bullet after prose paragraph" "bullet list" $'Update parser\n\nSummary paragraph.\n\n- First item'
 check_commit_msg "pre-merge rejects indented asterisk bullet" "bullet list" $'Update parser\n\n  * Indented item'
 
+# 2e. pre-merge-check.sh: clean working tree & --single-commit
+r_tree="$TMP_DIR/clean-tree"
+init_repo "$r_tree"
+git -C "$r_tree" checkout -q -b feat main
+commit_file "$r_tree" "feat.txt" "v1" "Add feature"
+
+printf '%s\n' "scratch" > "$r_tree/untracked.txt"
+assert_ok "pre-merge allows untracked files" run_in "$r_tree" "$PRE_MERGE_SCRIPT" --base main
+rm -f "$r_tree/untracked.txt"
+
+printf '%s\n' "v2" > "$r_tree/feat.txt"
+assert_fail "pre-merge rejects unstaged tracked edit" "uncommitted changes" run_in "$r_tree" "$PRE_MERGE_SCRIPT" --base main
+git -C "$r_tree" checkout -q -- feat.txt
+
+printf '%s\n' "staged" > "$r_tree/staged.txt"
+git -C "$r_tree" add staged.txt
+assert_fail "pre-merge rejects staged uncommitted file" "uncommitted changes" run_in "$r_tree" "$PRE_MERGE_SCRIPT" --base main
+git -C "$r_tree" rm -q -f staged.txt
+
+assert_ok "pre-merge --single-commit accepts 1 commit ahead" run_in "$r_tree" "$PRE_MERGE_SCRIPT" --base main --single-commit
+commit_file "$r_tree" "feat2.txt" "v2" "Second feature commit"
+assert_fail "pre-merge --single-commit rejects 2 commits ahead" "found 2" run_in "$r_tree" "$PRE_MERGE_SCRIPT" --base main --single-commit
+
+git -C "$r_tree" checkout -q main
+commit_file "$r_tree" "base2.txt" "base2" "Advance main"
+assert_fail "pre-merge --single-commit rejects 0 commits ahead" "found 0" run_in "$r_tree" "$PRE_MERGE_SCRIPT" --base main --single-commit
+
+git -C "$r_tree" branch -m main trunk
+assert_fail "pre-merge --single-commit fails without resolved base" "requires a resolved base ref" run_in "$r_tree" "$PRE_MERGE_SCRIPT" --single-commit
+
 # 3. land-branch.sh invariants
 r_land="$TMP_DIR/land"
 init_repo "$r_land"
