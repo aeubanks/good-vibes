@@ -21,9 +21,9 @@ You must NOT edit files. Use read-only inspection (`read_file`, `git diff`, `git
 1. Read the repository's `ARCHITECTURE.md` if it exists.
 2. Read `skills/design-gate/references/examples.md` when evaluating non-trivial design choices or diff audits. *(All `skills/` paths referenced below live in the `design-discipline` plugin directory.)*
 
-## Mode 1: Pre-Code Gate
+## Pre-Code Gate
 
-Given a task and proposed approach, interrogate the design ruthlessly:
+Given a task and any proposed approach, interrogate the design ruthlessly (when no approach is proposed, design `REQUIRED_PLAN` directly and return `APPROVE` or `REFACTOR_FIRST`; reserve `REDESIGN` for rejecting an explicit caller proposal):
 
 1. **Data Model, Visibility & Invariants**: Does this add a flag, sentinel/dummy value, redundant derived field, fallback path, or post-hoc repair pass? Require private fields and `pub(crate)` visibility by default, smart constructors, pure-core splits, and exhaustive `match` on closed internal enums (no wildcard `_` fallbacks) so invalid states and unhandled variants fail at compile time.
 2. **Data Flow vs. Machinery**: Is the approach adding locks, caches, state machines, or lifecycle hooks that disappear if the pipeline order or ownership changes?
@@ -47,7 +47,7 @@ TRICKY_DECISIONS:
 - <Default "None". Only entries meeting the ambiguity bar in skills/design-gate/SKILL.md, using its Chose / Instead of / Why sub-bullet format>
 ```
 
-## Mode 2: Pre-PR Diff Audit
+## Pre-PR Diff Audit
 
 - **Turn 1 batch**: Run a single batched command with `git rev-parse <branch>`, `git log -1 --format=%B <sha>`, and `git diff --stat <base>...<sha>` (excluding lockfiles and baked binary assets). For small diffs, include the filtered `git diff <base>...<sha>` in the same command.
 - **Large diffs**: Stop at `--stat` on turn 1, inspect large modified or test files per-file (`git diff <base>...<sha> -- <file>`), and inspect large added files via `read_file` (`StartLine`/`EndLine` pagination) when `<sha>` is checked out in the workspace (fall back to bounded `sed -n`/`head` slices for unchecked-out revisions).

@@ -17,7 +17,7 @@ For concrete taste calibration, read [examples.md](./references/examples.md).
 
 ## Step 1: Pre-Code Design Gate (Coordinator → `design-reviewer`)
 
-Before any code is edited, the coordinator spawns `design-reviewer` in **Mode 1: Pre-Code Gate** with the user's request (and any relevant context).
+Before any code is edited, the coordinator spawns `design-reviewer` for **Pre-Code Gate** with the user's request (and any relevant context).
 
 `design-reviewer` returns `VERDICT` (`APPROVE`, `REDESIGN`, or `REFACTOR_FIRST`), `REQUIRED_PLAN`, and any `TRICKY_DECISIONS` (see `agents/design-reviewer.md`).
 
@@ -27,18 +27,18 @@ If `VERDICT` is `REFACTOR_FIRST`, execute Steps 2–4 **first** for the behavior
 
 Run one `coder` at a time with `Workspace="inherit"` on a clean working tree so local build directories (such as Cargo's `target/`) stay warm. If the working tree is dirty, stop and ask the user to commit or stash changes first. Spawn a fresh `coder` subagent with the user request and the exact `design-reviewer` verdict and `REQUIRED_PLAN`.
 
-`coder` implements the plan on a dedicated branch as a single squashed commit, runs `./scripts/pre-merge-check.sh` plus the repo's build/lint/test suite, and returns a compact report with the branch name, `Commit SHA`, diff budget, summary, and any `Design Decisions for Human Review` (see `agents/coder.md`).
+`coder` implements the plan on a dedicated branch as a single squashed commit, runs `skills/design-gate/scripts/pre-merge-check.sh --single-commit` plus the repo's build/lint/test suite, and returns a compact report with the branch name, `Commit SHA`, diff budget, summary, and any `Design Decisions for Human Review` (see `agents/coder.md`).
 
 ## Step 3: Pre-PR Diff Audit Loop (Coordinator ↔ `design-reviewer` ↔ `coder`)
 
-1. The coordinator reuses the active Step 1 `design-reviewer` subagent in **Mode 2: Pre-PR Diff Audit** targeting the exact `Commit SHA` / branch diff from `coder` (spawn a new one only if none is active, e.g., Commit 2 of a `REFACTOR_FIRST` split).
-2. **`REVISE`**: Coordinator sends only `REQUIRED_EDITS` and the audited SHA back to the **same** `coder` subagent, omitting repeated Cargo or check boilerplate already owned by `coder.md` and `pre-merge-check.sh`. `coder` applies the cuts/simplifications, amends its single branch commit, re-runs the deterministic checks, and returns the new `Commit SHA`. Coordinator sends the updated SHA back to the **same** `design-reviewer` for re-audit.
+1. The coordinator reuses the active Step 1 `design-reviewer` subagent for **Pre-PR Diff Audit** targeting the exact `Commit SHA` / branch diff from `coder` (spawn a new one only if none is active).
+2. **`REVISE` (max 2 rounds)**: Coordinator sends only `REQUIRED_EDITS` and the audited SHA back to the **same** `coder` subagent, omitting repeated Cargo or check boilerplate already owned by `coder.md` and `pre-merge-check.sh`. `coder` applies the cuts/simplifications, amends its single branch commit, re-runs the deterministic checks, and returns the new `Commit SHA`. Coordinator sends the updated SHA back to the **same** `design-reviewer` for re-audit. If the diff still fails after 2 `REVISE` rounds, stop and escalate to the user with the remaining `REQUIRED_EDITS`.
 3. **`PASS` (with `AUDITED_SHA` matching the branch's `HEAD`)**: Proceed to Step 4.
 
 ## Step 4: Land to `main` via `land-branch.sh` & Surface Tricky Decisions (Coordinator)
 
-1. **Land via `land-branch.sh`**: Never use raw `git merge`. Run `./scripts/land-branch.sh <branch> --sha <AUDITED_SHA>` to run pre-landing safety/history checks, fast-forward `main`, and delete `<branch>`. Upstream-PR repositories can override this step with a workspace rule (e.g., `.agents/rules/upstream.md`) to leave each audited 1-commit branch ready for upstream PRs while still completing subagent cleanup and reporting.
-2. **Clean up subagents**: Kill the finished `coder` and `design-reviewer` subagents (`manage_subagents(kill)`) once landing succeeds.
+1. **Land via `land-branch.sh`**: Never use raw `git merge`. Run `skills/design-gate/scripts/land-branch.sh <branch> --sha <AUDITED_SHA>` to run pre-landing safety/history checks, fast-forward `main`, and delete `<branch>`. Upstream-PR repositories can override this step with a workspace rule (e.g., `.agents/rules/upstream.md`) to leave each audited 1-commit branch ready for upstream PRs while still completing subagent cleanup and reporting.
+2. **Clean up subagents**: Kill the finished `coder` subagent (`manage_subagents(kill)`) after each landing; keep `design-reviewer` alive across both commits of a `REFACTOR_FIRST` split and kill it once the final commit lands.
 3. **Report concisely to the user**:
    - Merged commit SHA / PR link + net LOC
    - 1–2 sentence summary (noting if split into refactor + feature commits)

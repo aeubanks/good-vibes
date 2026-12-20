@@ -6,12 +6,12 @@ An Antigravity plugin and per-repository skill/hook kit for autonomous, design-f
 Main Session (thin coordinator — never edits code or runs builds; ~20 lines/PR)
   ├─ 1. Spawns `design-reviewer` (Pre-Code Gate) ──► APPROVE / REDESIGN / REFACTOR_FIRST
   ├─ 2. Spawns `coder` on a branch               ──► codes, squashes 1 commit, runs pre-merge-check.sh + tests (NO merge)
-  ├─ 3. Spawns `design-reviewer` (Diff Audit)    ──► audits exact commit SHA → PASS (AUDITED_SHA) or REVISE
-  │       └─ REVISE ──► relays REQUIRED_EDITS back to same `coder`, re-audits until PASS
+  ├─ 3. Reuses `design-reviewer` (Diff Audit)    ──► audits exact commit SHA → PASS (AUDITED_SHA) or REVISE
+  │       └─ REVISE (max 2 rounds) ──► relays REQUIRED_EDITS back to same `coder`, re-audits (escalates if still failing)
   └─ 4. Runs `skills/design-gate/scripts/land-branch.sh <branch> --sha <AUDITED_SHA>` ──► verifies & fast-forwards `main`
 ```
 
-*(If `REFACTOR_FIRST` or a pre-existing bug is discovered mid-task, the coordinator lands that standalone refactor/bugfix to `main` first, then runs steps 2–4 for the feature on top.)*
+*(If `REFACTOR_FIRST` or a pre-existing bug is discovered mid-task, the coordinator lands that standalone refactor/bugfix to `main` first, then runs steps 2–4 for the feature on top; `design-reviewer` stays alive across both commits of a `REFACTOR_FIRST` split.)*
 
 ## Components
 
