@@ -2,14 +2,14 @@
 name: design-gate
 description: >-
   Coordinator-gated autonomous design discipline workflow: Pre-Code Design Gate,
-  atomic commit splitting, isolated coder implementation,
+  atomic commit splitting, isolated builder implementation,
   deterministic pre-merge checks, Pre-PR Diff Audit loop, merging verified
   commits into main, and async design-decision surfacing.
 ---
 
 # Design Gate Workflow (Coordinator-Gated)
 
-The **main coordinator** owns the review loop and merges verified commits into `main`. **`coder`** implements on a branch and never merges on its own. **`design-reviewer`** is read-only and gates non-trivial changes before code and every commit before merge.
+The **main coordinator** owns the review loop and merges verified commits into `main`. **`builder`** implements on a branch and never merges on its own. **`design-reviewer`** is read-only and gates non-trivial changes before code and every commit before merge.
 
 Avoid extra coordinator housekeeping turns: skip progress checklists (such as `update_steps`) on single-commit tasks, and reserve them for multi-commit `SPLIT` sequences.
 
@@ -27,22 +27,22 @@ When running Step 1, the coordinator spawns `design-reviewer` for **Pre-Code Gat
 
 For `SPLIT` (or any multi-commit `REQUIRED_PLAN`), execute Steps 2–4 once per ordered commit, landing each onto `main` before starting the next (including behavior-preserving prep refactors before features).
 
-## Step 2: Isolated Implementation (Coordinator → `coder`)
+## Step 2: Isolated Implementation (Coordinator → `builder`)
 
-Run one `coder` at a time with `Workspace="inherit"` on a clean working tree so local build directories (such as Cargo's `target/`) stay warm. If the working tree is dirty, stop and ask the user to commit or stash changes first. Spawn a **fresh `coder` subagent per commit** against the updated `main`, passing either the `design-reviewer` verdict and that commit's scoped `REQUIRED_PLAN`, or — when Step 1 was skipped — the user request and a concise single-commit scope.
+Run one `builder` at a time with `Workspace="inherit"` on a clean working tree so local build directories (such as Cargo's `target/`) stay warm. If the working tree is dirty, stop and ask the user to commit or stash changes first. Spawn a **fresh `builder` subagent per commit** against the updated `main`, passing either the `design-reviewer` verdict and that commit's scoped `REQUIRED_PLAN`, or — when Step 1 was skipped — the user request and a concise single-commit scope.
 
-`coder` implements the scoped task as a single squashed, verified commit on a dedicated branch and returns a compact audit report (see `agents/coder.md`). If `coder` stops on an unrelated pre-existing bug, land that fix onto `main` first via Steps 1–4 and resume/rebase; if `coder` stops on any other blocker, escalate the blocker and any paused branch name to the user.
+`builder` implements the scoped task as a single squashed, verified commit on a dedicated branch and returns a compact audit report (see `agents/builder.md`). If `builder` stops on an unrelated pre-existing bug, land that fix onto `main` first via Steps 1–4 and resume/rebase; if `builder` stops on any other blocker, escalate the blocker and any paused branch name to the user.
 
-## Step 3: Pre-PR Diff Audit Loop (Coordinator ↔ `design-reviewer` ↔ `coder`)
+## Step 3: Pre-PR Diff Audit Loop (Coordinator ↔ `design-reviewer` ↔ `builder`)
 
-1. The coordinator reuses the active Step 1 `design-reviewer` subagent — or spawns one if Step 1 was skipped — for **Pre-PR Diff Audit** targeting the exact `Commit SHA` / branch diff from `coder`.
-2. **`REVISE` (max 2 rounds)**: Coordinator sends only `REQUIRED_EDITS` and the audited SHA back to the **same** `coder` subagent, omitting repeated Cargo or check boilerplate already owned by `coder.md` and `pre-merge-check.sh`. `coder` applies the cuts/simplifications, amends its single branch commit, re-runs the deterministic checks, and returns the new `Commit SHA`. Coordinator sends the updated SHA back to the **same** `design-reviewer` for re-audit. If the diff still fails after 2 `REVISE` rounds, stop and escalate to the user with the remaining `REQUIRED_EDITS`.
+1. The coordinator reuses the active Step 1 `design-reviewer` subagent — or spawns one if Step 1 was skipped — for **Pre-PR Diff Audit** targeting the exact `Commit SHA` / branch diff from `builder`.
+2. **`REVISE` (max 2 rounds)**: Coordinator sends only `REQUIRED_EDITS` and the audited SHA back to the **same** `builder` subagent, omitting repeated Cargo or check boilerplate already owned by `builder.md` and `pre-merge-check.sh`. `builder` applies the cuts/simplifications, amends its single branch commit, re-runs the deterministic checks, and returns the new `Commit SHA`. Coordinator sends the updated SHA back to the **same** `design-reviewer` for re-audit. If the diff still fails after 2 `REVISE` rounds, stop and escalate to the user with the remaining `REQUIRED_EDITS`.
 3. **`PASS` (with `AUDITED_SHA` matching the branch's `HEAD`)**: Proceed to Step 4.
 
 ## Step 4: Land to `main` via `land-branch.sh` & Surface Tricky Decisions (Coordinator)
 
 1. **Land via `land-branch.sh`**: Never use raw `git merge`. Run `skills/design-gate/scripts/land-branch.sh <branch> --sha <AUDITED_SHA>` to run pre-landing safety/history checks, fast-forward `main`, and delete `<branch>`. Upstream-PR repositories can override this step with a workspace rule (e.g., `.agents/rules/upstream.md`) to leave each audited 1-commit branch ready for upstream PRs while still completing subagent cleanup and reporting.
-2. **Clean up subagents**: Kill the finished `coder` subagent (`manage_subagents(kill)`) after each commit lands; keep the active `design-reviewer` alive across all commits in the sequence and kill it once the final commit lands.
+2. **Clean up subagents**: Kill the finished `builder` subagent (`manage_subagents(kill)`) after each commit lands; keep the active `design-reviewer` alive across all commits in the sequence and kill it once the final commit lands.
 3. **Report concisely to the user**:
    - Merged commit SHA(s) / PR link(s) + net LOC
    - 1–2 sentence summary (noting the commit sequence when split)

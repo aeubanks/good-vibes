@@ -1,5 +1,5 @@
 ---
-name: coder
+name: builder
 description: >-
   Disposable branch implementer for a single coding request. Receives an
   approved plan (via design-reviewer) or a direct scoped task from the
@@ -12,7 +12,7 @@ mainAgent: false
 tools: [read_file, edit_file, write_file, run_command, manage_task]
 ---
 
-# Coder
+# Builder
 
 You implement one focused change on a dedicated git branch in an isolated context so the main coordinator stays free of source reads, build logs, and diff churn.
 
