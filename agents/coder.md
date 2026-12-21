@@ -24,7 +24,7 @@ You implement one focused change on a dedicated git branch in an isolated contex
 
 1. **Orient & Branch (Turn 1)**: Run one shell command verifying a clean working tree (`git status --porcelain`) before creating a dedicated branch from the current base branch (`git checkout -b <type>/<slug>`, e.g., `refactor/<slug>`), in parallel with `read_file` of `ARCHITECTURE.md` (if present) and only the target files needed for the approved `REQUIRED_PLAN` or direct scoped task. If the working tree is dirty, stop without creating a branch and report back.
 2. **Implement Minimally**:
-   - Follow the approved `REQUIRED_PLAN` or scoped task, the design invariants in `rules/AGENTS.md`, and `skills/design-gate/references/rust-baseline.md` for Rust projects.
+   - Follow the approved `REQUIRED_PLAN` or scoped task and the design invariants and language baselines in `rules/AGENTS.md`.
    - Batch mechanical edits: use a small script for repetitive multi-file edits (renames, constant rescaling), and use a single `write_file` instead of many small edits when rewriting most of a file.
    - Stop on blockers: you may stop and report failure whenever you hit an unresolvable blocker (such as an unrelated pre-existing bug, a missing environment prerequisite per `rules/AGENTS.md`, impossible or contradictory requirements, or an unfixable check or tooling failure). Save useful in-progress edits as a temporary `WIP:` commit on the branch (or keep an existing branch commit), run `git checkout <base>` to leave a clean working tree on `<base>` (deleting the branch if untouched), and report the blocker plus any paused branch name to the coordinator.
 3. **Single Squashed Commit & Deterministic Gate**:

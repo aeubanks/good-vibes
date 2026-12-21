@@ -31,7 +31,7 @@ For `SPLIT` (or any multi-commit `REQUIRED_PLAN`), execute Steps 2–4 once per 
 
 Run one `coder` at a time with `Workspace="inherit"` on a clean working tree so local build directories (such as Cargo's `target/`) stay warm. If the working tree is dirty, stop and ask the user to commit or stash changes first. Spawn a **fresh `coder` subagent per commit** against the updated `main`, passing either the `design-reviewer` verdict and that commit's scoped `REQUIRED_PLAN`, or — when Step 1 was skipped — the user request and a concise single-commit scope.
 
-`coder` implements the scoped task on a dedicated branch as a single squashed commit, runs `skills/design-gate/scripts/pre-merge-check.sh --single-commit` plus the repo's build/lint/test suite, and returns a compact report with the branch name, `Commit SHA`, diff budget, summary, and any `Design Decisions for Human Review` (see `agents/coder.md`). If `coder` stops on an unrelated pre-existing bug, land that fix onto `main` first via Steps 1–4 and resume/rebase; if `coder` stops on any other blocker, escalate the blocker and any paused branch name to the user.
+`coder` implements the scoped task as a single squashed, verified commit on a dedicated branch and returns a compact audit report (see `agents/coder.md`). If `coder` stops on an unrelated pre-existing bug, land that fix onto `main` first via Steps 1–4 and resume/rebase; if `coder` stops on any other blocker, escalate the blocker and any paused branch name to the user.
 
 ## Step 3: Pre-PR Diff Audit Loop (Coordinator ↔ `design-reviewer` ↔ `coder`)
 

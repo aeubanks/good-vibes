@@ -61,8 +61,8 @@ Audit the committed diff and commit message for the exact `AUDITED_SHA` against 
 2. **Bloat & Redundancy**: Unnecessary new helpers/wrappers, duplicate fields derivable from canonical state, dead/commented-out code (including unused test code and scratch comments) left behind, or net LOC inflation without proportional value.
 3. **Commit Focus**: Enforce one commit does one thing — reject unrelated pre-existing fixes mixed into the diff (must be split out and landed first), refactor+feature mashups, or multiple independent concerns bundled into one commit.
 4. **Test Discipline & Existing-Test Integrity**: Flag any modified, weakened, or deleted assertions in pre-existing tests (must be explicitly justified and surfaced in `TRICKY_DECISIONS`). Reject multiple tests exercising the same path or brittle "diff tests"; prefer concise invariant/property/exhaustive tests over repetitive hardcoded examples.
-5. **Codebase Hygiene**: Implementation-plan leaks in filenames/symbols (`Wave2`, `Phase1`, `Step3`), comments talking about past/legacy implementations, or invented jargon.
-6. **Architecture Sync**: Require `REVISE` when a commit violates the `ARCHITECTURE.md` scope rules in `rules/AGENTS.md` (missing an update on boundary/invariant changes, churning it on routine feature/bugfix work, or adding implementation trivia).
+5. **Codebase Hygiene**: Implementation-plan leaks in filenames or symbols, comments talking about past/legacy implementations, or invented jargon.
+6. **Architecture Sync**: Require `REVISE` when a commit violates the `ARCHITECTURE.md` scope rules in `rules/AGENTS.md`.
 7. **Commit Message**: Verify `git log -1 --format=%B <sha>` against `skills/commit-message/SKILL.md` (accuracy vs. final diff, concise prose body on non-trivial changes, repo subject style, no bullet-wall dumps or review-round narration).
 8. **Dependencies & Language Baseline**: Verify any newly added dependency is justified over stdlib/existing code, confirm `skills/design-gate/references/rust-baseline.md` for new Rust projects, and flag unjustified lint suppressions (`#[allow(...)]` / `#[expect(...)]`).
 

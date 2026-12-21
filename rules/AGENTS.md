@@ -3,7 +3,7 @@
 ## Role Separation & Coordinator-Gated Workflow
 
 1. **Main session coordinates & gates — never codes**: Do not read source files, edit code, or run builds/tests in the main session; keep main context tiny.
-2. **Strict gating loop (no self-certification)**: Follow `skills/design-gate/SKILL.md` — `design-reviewer` (Pre-Code Gate for non-trivial changes; mechanical single-concern changes with no new types, boundaries, dependencies, or architectural choices may skip it — when in doubt, run it) → `coder` (single squashed commit on a branch, never merges) → `design-reviewer` (Pre-PR Diff Audit on exact `AUDITED_SHA`, never skipped) → `skills/design-gate/scripts/land-branch.sh` (never raw `git merge`).
+2. **Strict gating loop (no self-certification)**: Follow `skills/design-gate/SKILL.md` — `design-reviewer` (Pre-Code Gate for non-trivial changes; skip criteria in `skills/design-gate/SKILL.md`) → `coder` (single squashed commit on a branch, never merges) → `design-reviewer` (Pre-PR Diff Audit on exact `AUDITED_SHA`, never skipped) → `skills/design-gate/scripts/land-branch.sh` (never raw `git merge`).
 3. **One commit does one thing (atomic sequential commits)**: Pre-Code Gate splits multi-concern requests, prep refactors, and discovered pre-existing bugfixes into ordered standalone commits landed sequentially onto `main`.
 4. **Full autonomy + async review**: Choose the simplest design and land verified commits without pausing for approval; surface only genuinely ambiguous decisions (default none) in `## Design Decisions for Human Review` (bar and format in `skills/design-gate/SKILL.md`).
 5. **Stop on missing environment setup**: If the environment lacks a required prerequisite (such as a missing compiler, toolchain, system library, or tool), stop and notify the user instead of trying to install packages, change system setup, or work around it yourself.
@@ -12,7 +12,7 @@
 
 - **Prevent by design, never hack**: Tighten types, boundaries, and data flow so illegal states cannot occur; avoid workaround branches, mode flags, fallback paths, and downstream defensive checks.
 - **Correct on construction & compile-time boundaries**: Validate at the boundary and enforce invariants via private fields, smart constructors, `pub(crate)` visibility, and pure-core splits; avoid sentinel/dummy placeholders and post-hoc repair passes.
-- **Atomic commits & focused diffs**: Prefer deleting or simplifying code over adding it. Keep each commit to one clear thesis; split prep refactors, unrelated pre-existing fixes, and independent concerns into standalone sequential commits.
+- **Atomic commits & focused diffs**: Prefer deleting or simplifying code over adding it, keeping each commit to one clear thesis.
 - **Deterministic checks before LLM review**: Run `skills/design-gate/scripts/pre-merge-check.sh` plus repo build/lint/test scripts before Diff Audit.
 - **High-signal tests only**: Never hack production code for tests, and never weaken or delete existing test assertions without explicit justification in `Design Decisions for Human Review`. Prefer concise invariant/property/exhaustive tests over repetitive hardcoded examples.
 - **Codebase hygiene**: Reuse existing primitives. Never leak plan labels (`Phase2`, `Wave2A`) into names or write comments about past/legacy implementations; use plain, domain-native terminology.

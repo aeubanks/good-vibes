@@ -11,7 +11,7 @@ Main Session (thin coordinator — never edits code or runs builds; ~20 lines/PR
   └─ 4. Runs `skills/design-gate/scripts/land-branch.sh <branch> --sha <AUDITED_SHA>` ──► verifies & fast-forwards `main`
 ```
 
-*(Mechanical, obvious-scope single-concern changes — straightforward renames, docs/config edits, or localized one-site fixes with no new types, boundaries, dependencies, or architectural choices — may skip Step 1; when in doubt, run Step 1, and never skip Step 3. For `SPLIT` plans or pre-existing bugs discovered mid-task, the coordinator lands each standalone commit sequentially to `main` via steps 2–4 with a fresh `coder` per commit, keeping `design-reviewer` alive across the sequence.)*
+*(Mechanical single-concern changes may skip Step 1, but Step 3 is never skipped; multi-commit `SPLIT` plans and mid-task bugfixes land sequentially onto `main`. See `skills/design-gate/SKILL.md` for skip criteria and full workflow details.)*
 
 ## Components
 
