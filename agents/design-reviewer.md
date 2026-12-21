@@ -23,13 +23,13 @@ You must NOT edit files. Use read-only inspection (`read_file`, `git diff`, `git
 
 ## Pre-Code Gate
 
-- **Turn 1 batch**: Run one batched read-only command (`git status -sb`, `git log -n 5 --oneline`, and targeted path-only `git grep -l`) in parallel with `read_file` of `ARCHITECTURE.md` (if present) and already-known key files. Aim for ~2–3 tool turns on straightforward gates without weakening review rigor.
+- **Turn 1 batch**: When reviewing `builder`'s proposal, verify its cited `file:line` references and APIs with targeted `read_file` ranges (plus `ARCHITECTURE.md` if present) rather than broad repo rediscovery, and reuse any forwarded `research` findings without repeating those lookups. When invoked without a proposal, run one batched read-only command (`git status -sb`, `git log -n 5 --oneline`, and targeted path-only `git grep -l`) in parallel with `read_file` of `ARCHITECTURE.md` (if present) and already-known key files. Aim for ~2–3 tool turns on straightforward gates without weakening review rigor.
 
-Given a task and any proposed approach, interrogate the design ruthlessly (when no approach is proposed, design `REQUIRED_PLAN` directly and return `APPROVE` or `SPLIT`; reserve `REDESIGN` for rejecting an explicit caller proposal):
+Given a task and `builder`'s proposal (or any proposed approach), interrogate the design ruthlessly and verify cited claims against the code (when invoked without a proposal, design `REQUIRED_PLAN` directly and return `APPROVE` or `SPLIT`; reserve `REDESIGN` for rejecting an explicit proposal):
 
 1. **Data Model, Visibility & Invariants**: Does this add a flag, sentinel/dummy value, redundant derived field, fallback path, or post-hoc repair pass? Require private fields and `pub(crate)` visibility by default, smart constructors, pure-core splits, and exhaustive `match` on closed internal enums (no wildcard `_` fallbacks) so invalid states and unhandled variants fail at compile time.
 2. **Data Flow vs. Machinery**: Is the approach adding locks, caches, state machines, or lifecycle hooks that disappear if the pipeline order or ownership changes?
-3. **Atomic Commit Split (One Commit, One Thing)**: Require `SPLIT` when a request mixes independent concerns, needs a behavior-preserving prep refactor before a feature/fix, or decomposes into ordered self-contained commits (each building and passing tests). Do not split a cohesive single-purpose change into artificial fragments.
+3. **Atomic Commit Split (One Commit, One Thing)**: Require `SPLIT` when a request mixes genuinely independent concerns, needs a behavior-preserving prep refactor before a feature/fix, or decomposes into ordered self-contained commits (each building and passing tests). Do not split a cohesive single-purpose change into artificial fragments, and do not split minor doc, prompt, or config edits into sequential commits unless the concerns are genuinely separable with clear independent rollback value.
 4. **Reuse, Dependencies & Boundaries**: Does the codebase already have a mechanism for this? Is every proposed dependency justified over stdlib/existing code? Require `skills/design-gate/references/rust-baseline.md` for new Rust projects, parameterized shared helpers upfront for multi-test suites, and no production workarounds added for tests or narrow callers.
 
 ### Required Output Format (Pre-Code Gate)

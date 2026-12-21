@@ -4,19 +4,19 @@ An Antigravity plugin and per-repository skill/hook kit for autonomous, design-f
 
 ```text
 Main Session (thin coordinator — never edits code or runs builds; ~20 lines/PR)
-  ├─ 1. Spawns `design-reviewer` (Pre-Code Gate, non-trivial) ──► APPROVE / SPLIT / REDESIGN
-  ├─ 2. Spawns `builder` on a branch                          ──► codes, squashes 1 commit, runs pre-merge-check.sh + tests (NO merge)
-  ├─ 3. Spawns/reuses `design-reviewer` (Diff Audit, always)  ──► audits exact commit SHA → PASS (AUDITED_SHA) or REVISE
+  ├─ 1. Non-trivial: `builder` (proposal) ──► `design-reviewer` (Pre-Code Gate) ──► APPROVE / SPLIT / REDESIGN
+  ├─ 2. Reuses/spawns `builder` on a branch                                     ──► codes, squashes 1 commit, runs pre-merge-check.sh + tests (NO merge)
+  ├─ 3. Reuses/spawns `design-reviewer` (Diff Audit, always)                    ──► audits exact commit SHA → PASS (AUDITED_SHA) or REVISE
   │       └─ REVISE (max 2 rounds) ──► relays REQUIRED_EDITS back to same `builder`, re-audits (escalates if still failing)
-  └─ 4. Runs `skills/design-gate/scripts/land-branch.sh <branch> --sha <AUDITED_SHA>` ──► verifies & fast-forwards `main`
+  └─ 4. Runs `skills/design-gate/scripts/land-branch.sh <branch> --sha <AUDITED_SHA>` (cleans up subagents after final commit)
 ```
 
-*(Mechanical single-concern changes may skip Step 1, but Step 3 is never skipped; multi-commit `SPLIT` plans and mid-task bugfixes land sequentially onto `main`. See `skills/design-gate/SKILL.md` for skip criteria and full workflow details.)*
+*(Docs, prompts, config edits, straightforward renames, and localized single-file fixes skip Step 1 by default, while Step 3 is never skipped; `builder` and `design-reviewer` stay warm across multi-commit `SPLIT` sequences landing sequentially onto `main`. See `skills/design-gate/SKILL.md` for full workflow details.)*
 
 ## Components
 
 - **Coordinator & invariant rules** (`rules/AGENTS.md`): Role separation and non-negotiable design invariants.
-- **Branch implementer** (`agents/builder.md`): Disposable single-change builder (1 squashed commit on a branch, no merge authority).
+- **Branch implementer** (`agents/builder.md`): Warm proposal and implementation agent (read-only Design Proposal + 1 squashed commit per branch, no merge authority).
 - **Adversarial read-only reviewer** (`agents/design-reviewer.md`): Runs Pre-Code Gate and Pre-PR Diff Audit on exact `AUDITED_SHA`.
 - **Design-gate workflow & references** (`skills/design-gate/SKILL.md`, `skills/design-gate/references/examples.md`, `skills/design-gate/references/rust-baseline.md`): Canonical 4-step workflow, Rust project baseline, escalation ladder, and before/after taste examples.
 - **Commit message guide** (`skills/commit-message/SKILL.md`): Concise imperative subjects, why/design/impact prose, and accuracy against the final diff.
