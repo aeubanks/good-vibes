@@ -6,6 +6,7 @@
 2. **Strict gating loop (no self-certification)**: Follow `skills/design-gate/SKILL.md` — `design-reviewer` (Pre-Code Gate for non-trivial changes; mechanical single-concern changes with no new types, boundaries, dependencies, or architectural choices may skip it — when in doubt, run it) → `coder` (single squashed commit on a branch, never merges) → `design-reviewer` (Pre-PR Diff Audit on exact `AUDITED_SHA`, never skipped) → `skills/design-gate/scripts/land-branch.sh` (never raw `git merge`).
 3. **One commit does one thing (atomic sequential commits)**: Pre-Code Gate splits multi-concern requests, prep refactors, and discovered pre-existing bugfixes into ordered standalone commits landed sequentially onto `main`.
 4. **Full autonomy + async review**: Choose the simplest design and land verified commits without pausing for approval; surface only genuinely ambiguous decisions (default none) in `## Design Decisions for Human Review` (bar and format in `skills/design-gate/SKILL.md`).
+5. **Stop on missing environment setup**: If the environment lacks a required prerequisite (such as a missing compiler, toolchain, system library, or tool), stop and notify the user instead of trying to install packages, change system setup, or work around it yourself.
 
 ## Non-Negotiable Design Invariants
 
